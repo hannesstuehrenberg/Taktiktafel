@@ -106,7 +106,7 @@ body {
 
 /* Hauptbereich */
 .main { display: grid; gap: 20px; padding-block-end: 16px; min-height: 0; }
-.board { position: relative; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.board { position: relative; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 10px; }
 #board { display: block; width: 100%; height: auto; aspect-ratio: 113 / 76; user-select: none; -webkit-user-select: none; }
 .board-error {
   position: absolute; inset: auto 16px 16px; margin: 0; padding: 12px 14px;
@@ -116,7 +116,7 @@ body {
 @media (min-width: 900px) {
   .app { height: 100%; }
   .main { grid-template-columns: minmax(0, 1fr) 340px; }
-  #board { height: 100%; aspect-ratio: auto; }
+  #board { flex: 1 1 0; height: auto; min-height: 0; aspect-ratio: auto; }
   .panel { overflow-y: auto; min-height: 0; padding-inline-end: 6px; }
 }
 @media (max-width: 720px) {
@@ -154,6 +154,20 @@ select {
 select:disabled { opacity: .5; }
 .check { display: flex; align-items: center; gap: 9px; cursor: pointer; }
 .check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; font-size: 14px; font-weight: 500; }
+.switch input {
+  appearance: none; -webkit-appearance: none; flex: none; position: relative; margin: 0; cursor: pointer;
+  width: 40px; height: 22px; border-radius: 11px; background: var(--rule); transition: background .15s;
+}
+.switch input::before {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .3); transition: transform .15s;
+}
+.switch small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+.switch input:checked { background: var(--accent); }
+.switch input:checked::before { transform: translateX(18px); }
+.switch input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .switch input, .switch input::before { transition: none; } }
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
 .seg { display: flex; border: 1px solid var(--rule); border-radius: 7px; overflow: hidden; }
@@ -197,28 +211,130 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
   padding: 7px 10px;
 }
 .text-in:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.share-load { display: grid; gap: 6px; }
-.share-load label { font-size: 14px; font-weight: 500; }
-.field-row { display: flex; gap: 8px; }
 .sub:empty { display: none; }
 .btn:disabled:not(.primary) { cursor: default; opacity: .45; }
-.scenes { list-style: none; margin: 0; padding: 0; display: grid; }
+/* Situationen: Karten mit Mini-Feld, Teilen als Chips, Meldungen als Toast */
+.group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.count { font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.save-field { display: flex; gap: 6px; padding: 4px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); transition: border-color .15s; }
+.save-field:focus-within { border-color: var(--accent); }
+.save-field .text-in { border: 0; background: none; padding: 6px 8px; }
+.save-field .text-in:focus-visible { outline: none; }
+.save-field .btn { flex: none; padding: 6px 12px; border-radius: 7px; }
+.scenes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .scenes:empty { display: none; }
-.scene { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; border-bottom: 1px solid var(--rule); }
-.scene:first-child { border-top: 1px solid var(--rule); }
-.scene-load {
-  display: grid; gap: 1px; text-align: left; padding: 7px 0; min-width: 0;
-  font: inherit; color: var(--ink); background: none; border: 0; cursor: pointer;
+.scene {
+  position: relative; overflow: hidden; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel);
+  transition: border-color .15s, box-shadow .15s, transform .15s;
 }
-.scene-load strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.scene-load span { font-size: 12px; color: var(--muted); }
-.scene-load:hover strong { color: var(--accent); }
-.scene-load:focus-visible, .scene-del:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-.scene-del {
-  width: 28px; height: 28px; font-size: 18px; line-height: 1; color: var(--muted);
-  background: none; border: 0; border-radius: 4px; cursor: pointer;
+.scene:hover { border-color: var(--accent); box-shadow: 0 6px 16px rgb(0 0 0 / .12); transform: translateY(-1px); }
+.scene.fresh { animation: pop .5s ease-out; }
+@keyframes pop { 0% { transform: scale(.94); box-shadow: 0 0 0 3px var(--accent); } 100% { transform: none; box-shadow: 0 0 0 0 transparent; } }
+.scene-load { display: grid; width: 100%; padding: 0; text-align: left; font: inherit; color: var(--ink); background: none; border: 0; cursor: pointer; }
+.scene-load:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 10px; }
+.scene-thumb { display: block; width: 100%; height: auto; }
+.thumb-turf { fill: var(--field); }
+.thumb-chalk { fill: none; stroke: var(--chalk); stroke-width: .6; }
+.thumb-dot { stroke: rgb(0 0 0 / .35); stroke-width: .5; }
+.thumb-dot.home { fill: var(--home); }
+.thumb-dot.away { fill: var(--away); }
+.thumb-ball { fill: #fff; stroke: #111; stroke-width: .45; }
+.scene-text { display: grid; gap: 1px; padding: 7px 9px 8px; min-width: 0; }
+.scene-text strong, .scene-text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scene-text strong { font-size: 14px; font-weight: 600; }
+.scene-text span { font-size: 12px; color: var(--muted); }
+.scene-badge {
+  position: absolute; top: 6px; left: 6px; padding: 2px 7px 2px 6px; display: flex; align-items: center; gap: 4px;
+  font: 600 11px var(--font-body); color: #fff; background: rgb(0 0 0 / .55); border-radius: 999px; pointer-events: none;
 }
-.scene-del:hover { color: var(--signal); }
+.scene-badge svg { width: 9px; height: 9px; fill: currentColor; }
+.scene-actions { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; opacity: 0; transition: opacity .15s; }
+.scene:hover .scene-actions, .scene:focus-within .scene-actions { opacity: 1; }
+@media (hover: none) { .scene-actions { opacity: 1; } }
+.scene-act {
+  height: 26px; min-width: 26px; padding: 0 6px; display: grid; place-items: center;
+  font: 600 12px var(--font-body); color: #fff; background: rgb(0 0 0 / .55); border: 0; border-radius: 7px; cursor: pointer;
+}
+.scene-act svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.scene-act:hover { background: rgb(0 0 0 / .78); }
+.scene-act.danger:hover, .scene-act.armed { background: var(--signal); }
+.scene-act:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.scenes-empty { margin: 0; padding: 14px; font-size: 13px; color: var(--muted); text-align: center; border: 1px dashed var(--rule); border-radius: 10px; }
+.scenes-empty[hidden] { display: none; }
+.share-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 9px;
+  font: 600 13px var(--font-body); color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 999px;
+  cursor: pointer; transition: border-color .15s, color .15s;
+}
+.chip svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.chip:hover:not(:disabled), .chip[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.chip:disabled { opacity: .5; cursor: progress; }
+.chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.import { display: grid; gap: 6px; }
+.import[hidden] { display: none; }
+.group[hidden], .dev-gate[hidden] { display: none; }
+.dev-gate { display: grid; gap: 8px; justify-items: start; padding-block: 14px 4px; border-top: 1px solid var(--rule); }
+.dev-gate .import { justify-self: stretch; }
+.link-btn { padding: 2px 0; font: 500 13px var(--font-body); color: var(--muted); background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--rule); }
+.link-btn:hover { color: var(--ink); text-decoration-color: currentColor; }
+.link-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.save-field.wrong { border-color: var(--signal); animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-5px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } }
+@media (prefers-reduced-motion: reduce) { .save-field.wrong { animation: none; } }
+.hint-line { margin: 0; font-size: 12px; color: var(--muted); }
+.hint-line kbd { font: 600 11px var(--font-body); padding: 0 4px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; background: var(--paper); }
+.toast {
+  position: fixed; left: 50%; bottom: 24px; z-index: 50; max-width: min(440px, calc(100vw - 32px)); box-sizing: border-box;
+  padding: 10px 16px; font-size: 14px; color: var(--paper); background: var(--ink); border-radius: 12px;
+  box-shadow: 0 10px 28px rgb(0 0 0 / .28); opacity: 0; transform: translate(-50%, 14px); pointer-events: none;
+  transition: opacity .2s, transform .2s;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) {
+  .scene, .toast, .save-field, .chip { transition: none; }
+  .scene:hover { transform: none; }
+  .scene.fresh { animation: none; }
+}
+/* Ablauf: Zeitleiste unter dem Feld */
+.timeline { display: grid; gap: 4px; flex: none; align-self: center; width: 100%; box-sizing: border-box; padding: 8px 12px; background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; }
+.tl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.tl-play {
+  width: 40px; height: 40px; flex: none; display: grid; place-items: center; padding: 0;
+  color: var(--accent-ink); background: var(--accent); border: 0; border-radius: 50%; cursor: pointer;
+}
+.tl-play svg { width: 16px; height: 16px; fill: currentColor; }
+.tl-play:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tl-track { position: relative; flex: 1 1 220px; min-width: 160px; height: 46px; }
+.tl-marks { position: absolute; inset: 0 0 auto; height: 24px; }
+.tl-mark {
+  position: absolute; top: 0; transform: translateX(-50%);
+  min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px;
+  font: 600 12px var(--font-body); font-variant-numeric: tabular-nums;
+  color: var(--ink); background: var(--paper); border: 1px solid var(--rule); cursor: pointer;
+}
+.tl-mark::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 9px; background: var(--rule); }
+.tl-mark:hover { border-color: var(--accent); }
+.tl-mark[aria-current="step"] { color: var(--accent-ink); background: var(--accent); border-color: transparent; }
+.tl-mark:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seq-scrub {
+  position: absolute; left: 0; right: 0; bottom: 2px; width: 100%; height: 18px; margin: 0;
+  -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer;
+}
+.seq-scrub::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--rule); }
+.seq-scrub::-moz-range-track { height: 4px; border-radius: 2px; background: var(--rule); }
+.seq-scrub::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%;
+  background: var(--signal); border: 2px solid #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .25); box-sizing: border-box;
+}
+.seq-scrub::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--signal); border: 2px solid #fff; box-sizing: border-box; }
+.seq-scrub:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.tl-more { display: flex; align-items: center; gap: 4px; }
+.tl-hint { margin: 0; font-size: 13px; color: var(--muted); }
+.tl-keys { color: var(--muted); }
+.tl-keys kbd { font: 600 11px var(--font-body); padding: 1px 5px; border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px; background: var(--paper); }
+@media (hover: none) { .tl-keys { display: none; } }
+.timeline.empty .tl-play, .timeline.empty .tl-track, .timeline.empty .tl-more { display: none; }
 
 /* Auswertung */
 .metric { display: grid; gap: 6px; }
@@ -229,6 +345,8 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
 .split-legend { display: flex; justify-content: space-between; font-size: 14px; font-variant-numeric: tabular-nums; }
 .sub { margin: 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); margin: 0; font-size: 14px; }
+.howto { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; font-size: 14px; color: var(--muted); }
+.howto b { color: var(--ink); font-weight: 600; }
 .gaps { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 14px; font-variant-numeric: tabular-nums; }
 .gaps li::marker { color: var(--signal); font-weight: 700; }
 .pinfo { background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 14px; display: grid; gap: 8px; }
@@ -250,8 +368,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
 .g-thin { fill: var(--signal); fill-opacity: .4; stroke: var(--signal); stroke-width: 1.2; }
 .g-shadow { fill: var(--ink); fill-opacity: .22; }
 .g-def { fill: var(--away); }
-.note, .source { margin: 0; font-size: 13px; color: var(--muted); }
-.source { font-style: italic; }
+.source { margin: 0; font-size: 13px; color: var(--muted); font-style: italic; }
 
 /* Spielfeld (SVG, Einheiten = Meter) */
 .turf-a { fill: var(--field); }
@@ -298,6 +415,11 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
 .token:focus-visible .ring { opacity: 1; }
 .token.grouped .ring { opacity: 1; stroke: var(--signal); stroke-width: .45; stroke-dasharray: .9 .45; }
 .token.selected .ring { opacity: 1; stroke: var(--signal); stroke-width: .45; stroke-dasharray: none; }
+.trail { fill: none; stroke: #fff; stroke-opacity: .75; stroke-width: .25; stroke-dasharray: .6 .45; stroke-linecap: round; }
+.ghost { stroke: #fff; stroke-opacity: .6; stroke-width: .2; stroke-dasharray: .5 .4; fill-opacity: .3; }
+.ghost.home { fill: var(--home); }
+.ghost.away { fill: var(--away); }
+.ghost.ball { fill: #fff; }
 .marquee { fill: var(--signal); fill-opacity: .1; stroke: var(--signal); stroke-width: .2; stroke-dasharray: .7 .4; pointer-events: none; }
 .tok-label {
   font-family: var(--font-display); font-weight: 700; font-size: 14.5px;
@@ -354,6 +476,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
 }
 </style>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="app">
   <header class="bar">
     <div>
@@ -386,6 +509,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
           <g id="layer-gaps" clip-path="url(#pitch-clip)"></g>
           <g id="layer-passes"></g>
           <g id="layer-arrows"></g>
+          <g id="layer-trails"></g>
           <g id="layer-focus"></g>
           <g id="layer-tokens"></g>
           <g id="layer-notes"></g>
@@ -393,6 +517,21 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
           <g id="layer-marquee"></g>
         </g>
       </svg>
+      <div class="timeline empty" id="timeline" role="group" aria-label="Ablauf">
+        <div class="tl-row">
+          <button type="button" class="tl-play" id="btn-play" aria-label="Abspielen" title="Abspielen (Leertaste)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg></button>
+          <div class="tl-track">
+            <div class="tl-marks" id="seq-steps"></div>
+            <input type="range" class="seq-scrub" id="seq-scrub" min="0" max="1" step="0.01" value="0" aria-label="Ablauf von Hand durchspielen" title="Ziehen, um den Ablauf von Hand durchzuspielen">
+          </div>
+          <button type="button" class="btn" id="btn-step-add">Ablauf beginnen</button>
+          <div class="tl-more">
+            <button type="button" class="icon-btn" id="btn-step-del" aria-label="Diesen Schritt löschen" title="Diesen Schritt löschen"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg></button>
+            <button type="button" class="icon-btn" id="btn-seq-clear" aria-label="Ganzen Ablauf löschen" title="Ganzen Ablauf löschen"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button>
+          </div>
+        </div>
+        <p class="tl-hint"><span id="seq-hint"></span> <span class="tl-keys" id="seq-keys"></span></p>
+      </div>
       <p class="board-error" id="board-error" hidden>Die Geometrie-Bibliothek konnte nicht gestartet werden. Lade die Seite neu.</p>
     </section>
 
@@ -459,15 +598,6 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
         </div>
       </section>
 
-      <section class="group" id="group-edit" aria-labelledby="h-group" hidden>
-        <h2 class="eyebrow" id="h-group">Gruppe</h2>
-        <p class="sub" id="group-info"></p>
-        <div class="btn-row">
-          <button type="button" class="btn" id="btn-group-clear">Markierung aufheben</button>
-          <button type="button" class="btn free-only" id="btn-group-remove">Vom Feld nehmen</button>
-        </div>
-      </section>
-
       <section class="group free-only" aria-labelledby="h-show">
         <h2 class="eyebrow" id="h-show">Einblenden</h2>
         <label class="check" for="fv-passes"><input type="checkbox" id="fv-passes"> Passwege des Ballführenden bewerten</label>
@@ -479,15 +609,8 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
 
       <section class="group lineup-only" aria-labelledby="h-geo">
         <h2 class="eyebrow" id="h-geo">Geometrie</h2>
-        <fieldset>
-          <legend>Voronoi-Zellen</legend>
-          <div class="seg">
-            <input type="radio" name="voronoi" id="voronoi-off" value="off"><label for="voronoi-off">Aus</label>
-            <input type="radio" name="voronoi" id="voronoi-all" value="all"><label for="voronoi-all">Alle</label>
-            <input type="radio" name="voronoi" id="voronoi-home" value="home"><label for="voronoi-home">Heim</label>
-            <input type="radio" name="voronoi" id="voronoi-away" value="away"><label for="voronoi-away">Gast</label>
-          </div>
-        </fieldset>
+        <label class="switch" for="voronoi-on"><span>Voronoi-Zellen</span><input type="checkbox" role="switch" id="voronoi-on"></label>
+        <label class="switch" for="show-shadows"><span>Deckungsschatten <small>Ball an einen Spieler heften</small></span><input type="checkbox" role="switch" id="show-shadows"></label>
         <fieldset>
           <legend>Delaunay-Netz</legend>
           <div class="seg">
@@ -506,7 +629,6 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
             <input type="radio" name="gaps" id="gaps-home" value="home"><label for="gaps-home">Heim</label>
           </div>
         </fieldset>
-        <label class="check" for="show-shadows"><input type="checkbox" id="show-shadows"> Deckungsschatten (Ball an einen Spieler heften)</label>
       </section>
 
       <section class="group" aria-labelledby="h-stats">
@@ -528,7 +650,58 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
             <svg viewBox="0 0 22 22" aria-hidden="true"><path class="g-line" d="M3 18 11 4 19 16Z"/><circle class="g-dot" cx="3" cy="18" r="2"/><circle class="g-dot" cx="11" cy="4" r="2"/><circle class="g-dot" cx="19" cy="16" r="2"/></svg>
             <div><dt>Delaunay-Linie</dt><dd>Verbindet zwei Spieler, deren Zellen sich berühren. Im eigenen Team sind das die kurzen Passwege.</dd></div>
           </div>
-          <div class="term lineup-only">
+          <div class="term">
+            <svg viewBox="0 0 22 22" aria-hidden="true"><path class="g-shadow" d="M9.5 9.2 20 3v16L9.5 12.8Z"/><circle class="g-dot" cx="2.5" cy="11" r="2"/><circle class="g-def" cx="9.5" cy="11" r="2.2"/></svg>
+            <div><dt>Deckungsschatten</dt><dd>Der Bereich hinter einem Verteidiger, vom Ball aus gesehen. Ein Pass dorthin geht durch ihn hindurch: Wer im Schatten steht, ist nicht anspielbar.</dd></div>
+          </div>
+        </dl>
+        <p class="source">Grundlage: „Das Training mit geometrischen Formen – vornehmlich in Spielformen!“ von Stephan Kerber, Hamburger Fußball-Verband.</p>
+      </section>
+
+      <section class="group" aria-labelledby="h-scenes">
+        <div class="group-head">
+          <h2 class="eyebrow" id="h-scenes">Situationen</h2>
+          <span class="count" id="scene-count"></span>
+        </div>
+        <form class="save-field" id="scene-form">
+          <input class="text-in" id="scene-name" placeholder="Aktuelle Situation benennen" maxlength="40" autocomplete="off" aria-label="Name der Situation">
+          <button type="submit" class="btn primary">Speichern</button>
+        </form>
+        <ul class="scenes" id="scene-list"></ul>
+        <p class="scenes-empty" id="scene-empty">Gespeicherte Situationen erscheinen hier als Karten. Ein Klick holt sie zurück aufs Feld.</p>
+        <div class="share-bar" role="group" aria-label="Teilen">
+          <button type="button" class="chip" id="btn-share"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.6 11.4a3.3 3.3 0 0 0 4.7 0l2.4-2.4a3.3 3.3 0 0 0-4.7-4.7l-.9.9M11.4 8.6a3.3 3.3 0 0 0-4.7 0L4.3 11a3.3 3.3 0 0 0 4.7 4.7l.9-.9"/></svg>Link kopieren</button>
+          <button type="button" class="chip" id="btn-png"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2"/><circle cx="7.5" cy="8.5" r="1.3"/><path d="m3.5 14.5 4.5-4 3 2.5 2.5-2 3 2.5"/></svg>Als Bild</button>
+          <button type="button" class="chip" id="btn-import" aria-expanded="false" aria-controls="share-form"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5v8.5M6.5 8.5 10 12l3.5-3.5M4 13.5v2.5h12v-2.5"/></svg>Link öffnen</button>
+        </div>
+        <form class="import" id="share-form" hidden>
+          <div class="save-field">
+            <input class="text-in" id="share-in" placeholder="Geteilten Link oder Code einfügen" autocomplete="off" spellcheck="false" aria-label="Geteilten Link oder Code einfügen">
+            <button type="submit" class="btn">Öffnen</button>
+          </div>
+          <p class="hint-line">Geht auch ohne Feld: Link kopieren und irgendwo auf der Seite <kbd id="paste-key">⌘V</kbd> drücken.</p>
+        </form>
+        <input class="text-in" id="share-out" readonly hidden aria-label="Link oder Code zur Situation">
+      </section>
+
+      <section class="group lineup-only" id="dev-section" aria-labelledby="h-extra" hidden>
+        <div class="group-head">
+          <h2 class="eyebrow" id="h-extra">Entwicklermodus</h2>
+          <button type="button" class="link-btn" id="btn-dev-exit">Beenden</button>
+        </div>
+        <fieldset>
+          <legend>Voronoi-Zellen zeigen für</legend>
+          <div class="seg">
+            <input type="radio" name="voronoi" id="voronoi-all" value="all"><label for="voronoi-all">Alle</label>
+            <input type="radio" name="voronoi" id="voronoi-home" value="home"><label for="voronoi-home">Heim</label>
+            <input type="radio" name="voronoi" id="voronoi-away" value="away"><label for="voronoi-away">Gast</label>
+          </div>
+        </fieldset>
+        <label class="check" for="show-circles"><input type="checkbox" id="show-circles"> Umkreise und Voronoi-Ecken</label>
+        <label class="check" for="show-thin"><input type="checkbox" id="show-thin"> Spitze Dreiecke markieren (unter 20°)</label>
+        <div class="btn-row"><button type="button" class="btn" id="btn-grow">Kreise wachsen lassen</button></div>
+        <dl class="terms">
+          <div class="term">
             <svg viewBox="0 0 22 22" aria-hidden="true"><circle class="g-circle" cx="11" cy="11" r="9"/><path class="g-line" d="M4.5 16.5 11 2 19.6 13.2Z"/><circle class="g-dot" cx="11" cy="11" r="1.6"/></svg>
             <div><dt>Umkreis</dt><dd>Läuft durch die drei Ecken eines Delaunay-Dreiecks und enthält keinen weiteren Spieler. Sein Mittelpunkt ist eine Ecke der Voronoi-Zellen.</dd></div>
           </div>
@@ -537,51 +710,21 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
             <div><dt>Freiraum</dt><dd>Der größte leere Umkreis zwischen drei Gegenspielern. Sein Mittelpunkt liegt am weitesten von allen dreien entfernt: Dorthin laufen, dorthin passen.</dd></div>
           </div>
           <div class="term">
-            <svg viewBox="0 0 22 22" aria-hidden="true"><path class="g-shadow" d="M9.5 9.2 20 3v16L9.5 12.8Z"/><circle class="g-dot" cx="2.5" cy="11" r="2"/><circle class="g-def" cx="9.5" cy="11" r="2.2"/></svg>
-            <div><dt>Deckungsschatten</dt><dd>Der Bereich hinter einem Verteidiger, vom Ball aus gesehen. Ein Pass dorthin geht durch ihn hindurch: Wer im Schatten steht, ist nicht anspielbar.</dd></div>
-          </div>
-          <div class="term lineup-only">
             <svg viewBox="0 0 22 22" aria-hidden="true"><path class="g-thin" d="M2 15 20 11 11 13.5Z"/><circle class="g-dot" cx="2" cy="15" r="2"/><circle class="g-dot" cx="20" cy="11" r="2"/><circle class="g-dot" cx="11" cy="13.5" r="2"/></svg>
             <div><dt>Spitzes Dreieck</dt><dd>Der kleinste Winkel liegt unter 20°. Drei Spieler stehen fast auf einer Linie, und ein Gegner kann zwei Passwege auf einmal zustellen.</dd></div>
           </div>
         </dl>
-        <p class="note">Gemessen wird die Luftlinie. Tempo, Laufrichtung und Körperstellung fließen nicht ein.</p>
-        <p class="source">Grundlage: „Das Training mit geometrischen Formen – vornehmlich in Spielformen!“ von Stephan Kerber, Hamburger Fußball-Verband.</p>
       </section>
 
-      <section class="group" aria-labelledby="h-scenes">
-        <h2 class="eyebrow" id="h-scenes">Situationen</h2>
-        <form class="field-row" id="scene-form">
-          <input class="text-in" id="scene-name" placeholder="Name, z. B. Pressing hoch" maxlength="40" autocomplete="off" aria-label="Name der Situation">
-          <button type="submit" class="btn">Speichern</button>
-        </form>
-        <ul class="scenes" id="scene-list"></ul>
-        <p class="sub" id="scene-msg" role="status"></p>
-      </section>
-
-      <section class="group" aria-labelledby="h-share">
-        <h2 class="eyebrow" id="h-share">Teilen</h2>
-        <div class="btn-row">
-          <button type="button" class="btn" id="btn-share">Situation teilen</button>
-          <button type="button" class="btn" id="btn-png">Als Bild speichern</button>
-        </div>
-        <input class="text-in" id="share-out" readonly hidden aria-label="Link oder Code zur Situation">
-        <p class="sub" id="share-msg" role="status"></p>
-        <form class="share-load" id="share-form">
-          <label for="share-in">Geteilte Situation laden</label>
-          <div class="field-row">
-            <input class="text-in" id="share-in" placeholder="Link oder Code einfügen" autocomplete="off" spellcheck="false">
-            <button type="submit" class="btn">Laden</button>
+      <div class="dev-gate lineup-only" id="dev-gate">
+        <button type="button" class="link-btn" id="btn-dev" aria-expanded="false" aria-controls="dev-form">Entwicklermodus</button>
+        <form class="import" id="dev-form" hidden>
+          <div class="save-field">
+            <input type="password" class="text-in" id="dev-pw" placeholder="Passwort" autocomplete="current-password" aria-label="Passwort für den Entwicklermodus">
+            <button type="submit" class="btn">Entsperren</button>
           </div>
         </form>
-      </section>
-
-      <section class="group lineup-only" aria-labelledby="h-extra">
-        <h2 class="eyebrow" id="h-extra">Weitere Einstellungen</h2>
-        <label class="check" for="show-circles"><input type="checkbox" id="show-circles"> Umkreise und Voronoi-Ecken</label>
-        <label class="check" for="show-thin"><input type="checkbox" id="show-thin"> Spitze Dreiecke markieren (unter 20°)</label>
-        <div class="btn-row"><button type="button" class="btn" id="btn-grow">Kreise wachsen lassen</button></div>
-      </section>
+      </div>
     </aside>
   </main>
 </div>
@@ -595,9 +738,11 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
   "use strict";
 
   // Spielfeld in Metern. Heim spielt von links nach rechts.
-  const W = 105, H = 68, HALF = W / 2, BOUNDS = [0, 0, W, H];
+  const W = 105, H = 68, BOUNDS = [0, 0, W, H];
   const THIN = 20;
   const KEY = "voronoi-taktiktafel-v1";
+  // Ablauf: höchstens so viele Schritte, Dauer eines Schritts beim Abspielen in ms
+  const SEQ_MAX = 30, STEP_MS = 2200; // ein Schritt dauert immer gleich lang, bewusst langsam
 
   // Formationen: [Position, Tiefe (0 = Abwehrlinie, 1 = Sturmspitze), Breite (0 = linke, 1 = rechte Seitenlinie)]
   const BACK4 = [["LV", .05, .1], ["LIV", 0, .36], ["RIV", 0, .64], ["RV", .05, .9]];
@@ -651,7 +796,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
   const L = {
     cells: $("#layer-cells"), shadows: $("#layer-shadows"), grow: $("#layer-grow"), thin: $("#layer-thin"), edges: $("#layer-edges"),
     circles: $("#layer-circles"), gaps: $("#layer-gaps"), gapLabels: $("#layer-gap-labels"),
-    focus: $("#layer-focus"), tokens: $("#layer-tokens"), marquee: $("#layer-marquee"),
+    focus: $("#layer-focus"), tokens: $("#layer-tokens"), marquee: $("#layer-marquee"), trails: $("#layer-trails"),
     bench: $("#layer-bench"), passes: $("#layer-passes"), arrows: $("#layer-arrows"), notes: $("#layer-notes"),
   };
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -681,6 +826,8 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     owner: { lineup: null, free: null },
     otherBall: null, // Ball der gerade nicht gezeigten Ansicht
     fv: { passes: true, gaps: true, net: true, shadows: false, cells: false },
+    // Ablauf je Ansicht: Schritte mit allen Positionen, cur ist der Schritt, der gerade bearbeitet wird
+    seq: { lineup: { steps: [], cur: 0 }, free: { steps: [], cur: 0 } },
   };
   let sel = null, selArrow = null, drag = null, drawing = null, bend = null, tool = "move", portrait = false, rafPending = false;
   // Markierte Gruppe: die Spielerobjekte selbst, auch über beide Mannschaften hinweg
@@ -764,20 +911,6 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     return Math.min(A, B, Math.PI - A - B) * 180 / Math.PI;
   }
 
-  // Schneidet ein konvexes Polygon an der Linie x = c ab (Sutherland-Hodgman)
-  function clipX(poly, c, keepRight) {
-    const inside = p => keepRight ? p[0] >= c : p[0] <= c;
-    const out = [];
-    for (let i = 0; i < poly.length; i++) {
-      const a = poly[i], b = poly[(i + 1) % poly.length];
-      if (inside(a)) out.push(a);
-      if (inside(a) !== inside(b) && b[0] !== a[0]) {
-        const t = (c - a[0]) / (b[0] - a[0]);
-        out.push([c, a[1] + t * (b[1] - a[1])]);
-      }
-    }
-    return out;
-  }
 
   // Vorzeichenbehaftete Fläche (Shoelace) und Punkt-in-Polygon (Strahlverfahren)
   function polygonArea(poly) {
@@ -826,15 +959,12 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
       team[t] = { del, tris, vor: del.voronoi(bounds) };
     }
 
-    const area = { home: 0, away: 0 }, half = { home: 0, away: 0 };
+    const area = { home: 0, away: 0 };
     all.forEach((d, k) => {
       const poly = allVor.cellPolygon(k);
-      if (!poly) return;
-      area[d.t] += Math.abs(polygonArea(poly));
-      const part = clipX(poly, HALF, d.t === "home");
-      if (part.length > 2) half[d.t] += Math.abs(polygonArea(part));
+      if (poly) area[d.t] += Math.abs(polygonArea(poly));
     });
-    return { teams, bounds, all, allDel, allVor, team, area, half };
+    return { teams, bounds, all, allDel, allVor, team, area };
   }
 
   // Größte leere Umkreise im Block eines Teams (ohne Torwart), Mittelpunkt innerhalb des Blocks
@@ -1125,12 +1255,13 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     L.focus.innerHTML = !growing && sel ? focusMarkup(g) : "";
     L.passes.innerHTML = growing ? "" : passesMarkup(an);
     L.arrows.innerHTML = arrowsMarkup();
+    L.trails.innerHTML = growing ? "" : trailsMarkup();
     L.notes.innerHTML = notesMarkup();
     L.marquee.innerHTML = marqueeMarkup();
     updateTokens();
     renderStats(g, gapList, an);
     syncSelEditor();
-    syncGroupEditor();
+    syncSeqUI();
   }
 
   function schedule() {
@@ -1165,7 +1296,8 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
   // Deckungsschatten: Kegel vom Ball an einem Kreis mit Radius BLOCK_R um den Verteidiger vorbei, bis über den Feldrand
   // hinaus (die Ebene schneidet am Feld ab), damit er genau dort liegt, wo die Analyse Pässe als zugestellt wertet
   function shadowsMarkup(g, holder) {
-    if (!holder || !view().shadows) return "";
+    // Ausgeblendeter Gegner wirft keine Schatten
+    if (!holder || !view().shadows || !activeTeams().includes(other(holder.t))) return "";
     const b = state.ball, defenders = players(other(holder.t));
     return defenders.map(c => {
       const dx = c.x - b.x, dy = c.y - b.y, d = Math.hypot(dx, dy);
@@ -1262,7 +1394,6 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
         <div class="metric-head"><span>Raumkontrolle</span><span class="metric-note">${isFree() ? "im Ausschnitt um die Spieler" : "Voronoi über alle 22 Spieler"}</span></div>
         <div class="split" role="img" aria-label="Heim ${hRound} Prozent, Gast ${100 - hRound} Prozent"><span class="split-home" style="width:${h}%"></span></div>
         <div class="split-legend"><span>Heim <b>${hRound} %</b></span><span>Gast <b>${100 - hRound} %</b></span></div>
-        ${isFree() ? "" : `<p class="sub">Heim in der Gast-Hälfte: ${Math.round(g.half.home / (HALF * H) * 100)} % · Gast in der Heim-Hälfte: ${Math.round(g.half.away / (HALF * H) * 100)} %</p>`}
       </div>`;
     } else if (isFree()) {
       ctl.innerHTML = "";
@@ -1278,7 +1409,13 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
 
     const info = $("#player-info");
     if (!sel) {
-      info.innerHTML = `<p class="muted">Tippe auf einen Spieler, um seinen Raum, seine Anspielstationen und seine direkten Gegenspieler zu sehen. Doppeltippen spielt ihm den Ball zu. Mit Umschalt gezogen geht die ganze Mannschaft mit. Gruppen markierst du mit einem Rahmen auf freier Fläche, mit ⌘- bzw. Strg-Klick oder durch langes Drücken, und verschiebst sie gemeinsam.</p>`;
+      const mod = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Strg";
+      info.innerHTML = `<ul class="howto">
+        <li><b>Klick</b> auf einen Spieler: ${state.voronoi !== "off" ? "seine Zelle, " : ""}Anspielstationen (weiß) und direkte Gegenspieler (gestrichelt)</li>
+        <li><b>Doppelklick</b>: Ball zu ihm passen</li>
+        <li><b>Umschalt</b> + ziehen: ganze Mannschaft verschieben</li>
+        <li><b>Rahmen</b> auf freier Fläche oder <b>${mod}</b> + Klick: Gruppe markieren und gemeinsam ziehen</li>
+      </ul>`;
       return;
     }
     const p = players(sel.t)[sel.i];
@@ -1406,19 +1543,6 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
       if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) group.add(p);
     }
   }
-  function syncGroupEditor() {
-    const box = $("#group-edit");
-    box.hidden = !group.size;
-    if (!group.size) return;
-    $("#h-group").textContent = `Gruppe: ${group.size} Spieler`;
-    const parts = ["home", "away"].map(t => {
-      const names = [...group].filter(p => teamOf(p) === t).map(p => p.pos);
-      return names.length ? `${TEAM_LABEL[t]}: ${names.join(", ")}` : "";
-    }).filter(Boolean);
-    $("#group-info").textContent = `${parts.join(" · ")}. ` + (group.size > 1
-      ? "Einen davon ziehen verschiebt alle, ebenso die Pfeiltasten."
-      : "Weitere Spieler mit ⌘- bzw. Strg-Klick oder langem Drücken dazunehmen.");
-  }
   function clearGroup() {
     if (!group.size) return;
     group.clear();
@@ -1473,6 +1597,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
   // Pass: Der Ball rollt zum Empfänger und kommt auf der dem Passgeber zugewandten Seite an
   let passId = 0, lastTap = null;
   function passTo(target) {
+    if (play) { stopPlay(); render(); }
     const from = ownerPlayer();
     if (!from || from === target) return;
     const t = activeTeams().find(x => players(x).includes(target));
@@ -1516,13 +1641,14 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     lastTap = { p, t: now };
   }
 
-  function placeFromBench(t, slot, x, y) {
+  function placeFromBench(t, slot, x, y, byKey) {
     slot.on = true;
     slot.x = clamp(x, 0, W);
     slot.y = clamp(y, 0, H);
     buildTokens();
     sel = { t, i: players(t).indexOf(slot) };
-    L.tokens.querySelector(`.token.${t}[data-i="${sel.i}"]`)?.focus({ preventScroll: true });
+    // Mit der Maus und laufendem Ablauf ohne Fokus, damit die Pfeiltasten Schritte schalten
+    if (byKey || seqOf().steps.length < 2) L.tokens.querySelector(`.token.${t}[data-i="${sel.i}"]`)?.focus({ preventScroll: true });
   }
 
   function removeToBench(slot) {
@@ -1534,6 +1660,8 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
 
   svg.addEventListener("pointerdown", e => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    // Läuft der Ablauf, hält ein Tipp aufs Feld ihn nur an
+    if (play) { e.preventDefault(); stopPlay(); render(); save(); return; }
     if (isFree()) {
       // Biegepunkt eines Pfeils ziehen
       const handle = e.target.closest("[data-handle]");
@@ -1592,6 +1720,14 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     else if (isPlayer && group.has(obj) && group.size > 1) drag.group = groupMembers();
     // Wer einen Spieler außerhalb der Gruppe greift, hebt die Markierung auf, außer er drückt lange
     if (isPlayer && !group.has(obj)) drag.clearGroup = true;
+    // Im Ablauf zeichnet das Ziehen den Laufweg auf, auch für alle, die mitgezogen werden
+    const sq = seqOf();
+    if (isPlayer && sq.steps.length && sq.cur > 0) {
+      drag.route = (drag.group ? drag.group.map(q => q.p) : [obj]).map(p => {
+        const t = teamOf(p);
+        return t && { p, key: (t === "home" ? "h" : "a") + teamArr(t).indexOf(p), pts: [[r1(p.x), r1(p.y)]] };
+      }).filter(Boolean);
+    }
     // Langes Drücken mit Finger oder Stift nimmt den Spieler in die Gruppe oder heraus
     if (isPlayer && e.pointerType !== "mouse") {
       const d = drag;
@@ -1607,7 +1743,9 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     }
     svg.setPointerCapture(e.pointerId);
     svg.classList.add("dragging");
-    tok.focus({ preventScroll: true });
+    // Mit Ablauf schalten die Pfeiltasten Schritte, sonst schieben sie den angeklickten Spieler
+    if (seqOf().steps.length < 2) tok.focus({ preventScroll: true });
+    else if (document.activeElement?.closest?.("#layer-tokens")) document.activeElement.blur();
     render();
   });
   svg.addEventListener("pointermove", e => {
@@ -1652,6 +1790,10 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
       drag.obj.y = clamp(pt.y - drag.dy, 0, isFree() && drag.player ? H + 9 : H);
     }
     drag.moved = true;
+    if (drag.route) for (const r of drag.route) {
+      const last = r.pts[r.pts.length - 1];
+      if (Math.hypot(r.p.x - last[0], r.p.y - last[1]) >= .5) r.pts.push([r1(r.p.x), r1(r.p.y)]);
+    }
     schedule();
   });
   const endDrag = e => {
@@ -1693,6 +1835,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     if (drag.obj === state.ball) attachBall();
     if (drag.player && !drag.moved && drag.clearGroup) group.clear();
     if (drag.player && !drag.moved && !drag.fromBench && !drag.consumed) handleTap(drag.obj);
+    if (drag.moved && drag.route) commitRoutes(drag.route);
     if (drag.moved) remember(drag.before);
     drag = null;
     svg.classList.remove("dragging");
@@ -1712,9 +1855,10 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     const tok = e.target.closest("[data-drag='bench']");
     if (!tok || (e.key !== "Enter" && e.key !== " ")) return;
     e.preventDefault();
+    stopPlay();
     remember();
     const t = tok.dataset.team, n = players(t).length;
-    placeFromBench(t, state.free[t][+tok.dataset.slot], t === "home" ? 40 : 65, 14 + (n * 7) % 42);
+    placeFromBench(t, state.free[t][+tok.dataset.slot], t === "home" ? 40 : 65, 14 + (n * 7) % 42, true);
     render();
     save();
   });
@@ -1728,6 +1872,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
   L.tokens.addEventListener("keydown", e => {
     const tok = e.target.closest("[data-drag]");
     if (!tok) return;
+    if (play) { stopPlay(); render(); }
     if (e.key === "Escape") { sel = null; group.clear(); tok.blur(); render(); return; }
     if (e.key === "Enter" && tok.dataset.drag === "player") { e.preventDefault(); passTo(targetOf(tok)); return; }
     if ((e.key === "Delete" || e.key === "Backspace") && isFree() && tok.dataset.drag === "player") {
@@ -1762,6 +1907,331 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     save();
   });
 
+  // ---------- Ablauf ----------
+  // play ist gesetzt, solange das Feld nicht genau einen Schritt zeigt: beim Abspielen (run),
+  // beim Wechsel zu einem Schritt (nav) und beim Vorspulen von Hand (scrub)
+  let play = null;
+  const seqOf = () => state.seq[ownerKey()];
+  const teamArr = t => isFree() ? state.free[t] : state[t].players;
+  const r1 = n => Math.round(n * 10) / 10;
+  const easeInOut = q => q < .5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
+
+  function capture() {
+    const pt = p => isFree() && !p.on ? null : [r1(p.x), r1(p.y)];
+    const o = state.owner[ownerKey()];
+    return { h: teamArr("home").map(pt), a: teamArr("away").map(pt), b: [r1(state.ball.x), r1(state.ball.y)], o: o ? { ...o } : null };
+  }
+
+  // Laufwege: Ein Schritt merkt sich je Spieler (Schlüssel wie "h3") die Wegpunkte, über die er vom vorigen
+  // Schritt aus läuft. Start und Ziel kommen immer aus den Schritten selbst, dazwischen eine glatte Kurve.
+  const ROUTE_MAX = 24;
+  // Catmull-Rom durch alle Punkte, als kubische Bézier-Stücke [p1, c1, c2, p2]
+  function routeCurves(P) {
+    const out = [];
+    for (let i = 0; i < P.length - 1; i++) {
+      const p0 = P[i - 1] || P[i], p1 = P[i], p2 = P[i + 1], p3 = P[i + 2] || P[i + 1];
+      out.push([p1, [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6], p2]);
+    }
+    return out;
+  }
+  const routePath = P => `M${P[0][0]} ${P[0][1]}` + routeCurves(P).map(([, c1, c2, p]) => `C${c1[0]} ${c1[1]} ${c2[0]} ${c2[1]} ${p[0]} ${p[1]}`).join("");
+  // Punkt nach Anteil e der Weglänge, damit der Spieler auf der Kurve gleichmäßig läuft
+  function routeAt(P, e) {
+    const pts = [P[0]];
+    for (const [p1, c1, c2, p2] of routeCurves(P)) for (let j = 1; j <= 10; j++) {
+      const t = j / 10, u = 1 - t;
+      pts.push([0, 1].map(i => u * u * u * p1[i] + 3 * u * u * t * c1[i] + 3 * u * t * t * c2[i] + t * t * t * p2[i]));
+    }
+    const len = [0];
+    for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const goal = e * len[len.length - 1];
+    let i = 1;
+    while (i < pts.length - 1 && len[i] < goal) i++;
+    const q = (goal - len[i - 1]) / ((len[i] - len[i - 1]) || 1);
+    return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * q, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * q];
+  }
+  // Ramer-Douglas-Peucker: wirft Zitterpunkte weg, Bögen und Schlangenlinien bleiben
+  function simplify(P, eps) {
+    if (P.length < 3) return P;
+    const pt = q => ({ x: q[0], y: q[1] }), a = pt(P[0]), b = pt(P[P.length - 1]);
+    let idx = 0, max = 0;
+    for (let i = 1; i < P.length - 1; i++) {
+      const d = segDist(pt(P[i]), a, b).d;
+      if (d > max) { max = d; idx = i; }
+    }
+    if (max <= eps) return [P[0], P[P.length - 1]];
+    return [...simplify(P.slice(0, idx + 1), eps).slice(0, -1), ...simplify(P.slice(idx), eps)];
+  }
+  // Nach dem Ziehen: Der neue Weg hängt sich an den bisherigen an. Zurück auf den alten Platz gezogen,
+  // beginnt er neu.
+  function commitRoutes(routes) {
+    const s = seqOf(), cur = s.steps[s.cur], prev = s.steps[s.cur - 1];
+    if (!cur || !prev) return;
+    for (const r of routes) {
+      const a = prev[r.key[0]][+r.key.slice(1)], b = [r1(r.p.x), r1(r.p.y)];
+      if (!a) continue;
+      cur.c = cur.c || {};
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 1.5) { delete cur.c[r.key]; continue; }
+      const via = simplify([a, ...(cur.c[r.key] || []), ...r.pts, b], .45).slice(1, -1)
+        .filter(q => Math.hypot(q[0] - b[0], q[1] - b[1]) >= .5 && Math.hypot(q[0] - a[0], q[1] - a[1]) >= .5);
+      if (via.length) cur.c[r.key] = via.slice(-ROUTE_MAX); else delete cur.c[r.key];
+    }
+    if (!Object.keys(cur.c || {}).length) delete cur.c;
+  }
+
+  // Stellt alle auf den Stand zwischen Schritt A und B (e von 0 bis 1). Unterwegs ist der Ball frei,
+  // so rollt er bei einem Ballbesitzwechsel vom Passgeber zum Empfänger. curved: B ist der Folgeschritt
+  // von A, seine Laufwege gelten.
+  function blend(A, B, e, curved) {
+    let rebuilt = false;
+    for (const [t, key] of [["home", "h"], ["away", "a"]]) teamArr(t).forEach((p, k) => {
+      const a = A[key][k], b = B[key][k], via = curved && B.c && B.c[key + k];
+      const q = a && b ? (via ? routeAt([a, ...via, b], e) : [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e]) : (e < .5 ? a : b);
+      if (isFree() && p.on !== !!q) { p.on = !!q; rebuilt = true; }
+      if (q) { p.x = q[0]; p.y = q[1]; }
+    });
+    const o = e >= 1 ? B.o : e <= 0 ? A.o : null;
+    state.owner[ownerKey()] = o ? { ...o } : null;
+    state.ball.x = A.b[0] + (B.b[0] - A.b[0]) * e;
+    state.ball.y = A.b[1] + (B.b[1] - A.b[1]) * e;
+    // Behält derselbe Spieler den Ball, bleibt er ihm am Fuß, auch auf einem Bogen
+    if (A.o && B.o && A.o.t === B.o.t && A.o.k === B.o.k) {
+      const key = A.o.t === "home" ? "h" : "a", pa = A[key][A.o.k], pb = B[key][B.o.k], p = teamArr(A.o.t)[A.o.k];
+      if (pa && pb && p) {
+        state.ball.x = p.x + (A.b[0] - pa[0]) + ((B.b[0] - pb[0]) - (A.b[0] - pa[0])) * e;
+        state.ball.y = p.y + (A.b[1] - pa[1]) + ((B.b[1] - pb[1]) - (A.b[1] - pa[1])) * e;
+      }
+    }
+    if (rebuilt) { sel = null; editFor = null; buildTokens(); }
+  }
+  // Zwischen zwei Schritten an Position pos (z. B. 1.4 = 40 % von Schritt 2 zu 3)
+  function blendAt(pos, ease) {
+    const steps = seqOf().steps, k = Math.min(Math.floor(pos), steps.length - 2), q = pos - k;
+    blend(steps[k], steps[k + 1], ease ? easeInOut(q) : q, true);
+  }
+  const showStep = k => { const q = seqOf().steps[k]; blend(q, q, 1); };
+
+  // Hält an und rastet auf den nächsten Schritt ein
+  function stopPlay() {
+    if (!play) return;
+    const s = seqOf(), k = clamp(Math.round(play.pos), 0, Math.max(0, s.steps.length - 1));
+    play = null;
+    if (!s.steps.length) return;
+    s.cur = k;
+    showStep(k);
+  }
+
+  function goStep(k) {
+    const s = seqOf();
+    if (!s.steps.length) return;
+    k = clamp(k, 0, s.steps.length - 1);
+    // Mitten aus dem Abspielen oder Spulen heraus geht es von genau dieser Stelle weiter
+    const from = play ? clamp(play.pos, 0, s.steps.length - 1) : s.cur;
+    stopPlay();
+    cancelTween();
+    passId++;
+    // Über die Zeitachse fahren statt geradeaus: So laufen alle ihre Bögen, vorwärts wie rückwärts,
+    // auch über mehrere Schritte hinweg
+    const dist = Math.abs(k - from), me = play = { pos: from, nav: true };
+    s.cur = k;
+    const finish = () => {
+      if (play !== me) return;
+      play = null;
+      showStep(k);
+      render();
+      save();
+    };
+    if (reduceMotion.matches || dist < .01) { finish(); return; }
+    const t0 = performance.now(), dur = Math.min(3600, STEP_MS * Math.min(1, dist) + 500 * Math.max(0, dist - 1));
+    const tick = now => {
+      if (play !== me) return;
+      const q = Math.min(1, (now - t0) / dur);
+      me.pos = from + (k - from) * easeInOut(q);
+      blendAt(me.pos, false);
+      render();
+      if (q < 1) requestAnimationFrame(tick); else finish();
+    };
+    requestAnimationFrame(tick);
+  }
+
+  function togglePlay() {
+    if (play && play.run) { stopPlay(); render(); save(); return; }
+    const s = seqOf(), n = s.steps.length;
+    if (n < 2) return;
+    stopPlay();
+    cancelTween();
+    passId++;
+    // Am Ende angekommen: von vorn, mit einem kurzen Halt auf der Ausgangslage
+    let wait = 0;
+    if (s.cur >= n - 1) { s.cur = 0; showStep(0); wait = 400; }
+    const me = play = { pos: s.cur, run: true };
+    let last = performance.now();
+    render();
+    const tick = now => {
+      if (play !== me) return;
+      const dt = now - last;
+      last = now;
+      if (wait > 0) wait -= dt;
+      else me.pos = Math.min(n - 1, me.pos + dt / STEP_MS);
+      blendAt(me.pos, true);
+      render();
+      if (me.pos < n - 1) { requestAnimationFrame(tick); return; }
+      play = null;
+      s.cur = n - 1;
+      showStep(n - 1);
+      render();
+      save();
+    };
+    requestAnimationFrame(tick);
+  }
+
+  function addStep() {
+    stopPlay();
+    const s = seqOf();
+    if (s.steps.length >= SEQ_MAX) return;
+    remember();
+    // Der erste Klick legt die Ausgangslage fest und öffnet gleich Schritt 2 zum Verschieben
+    if (!s.steps.length) { s.steps = [capture(), capture()]; s.cur = 1; }
+    else { s.steps.splice(s.cur + 1, 0, capture()); s.cur++; }
+    render();
+    save();
+  }
+
+  function deleteStep() {
+    stopPlay();
+    const s = seqOf();
+    if (!s.steps.length) return;
+    remember();
+    s.steps.splice(s.cur, 1);
+    s.cur = Math.max(0, s.cur - 1);
+    showStep(s.cur);
+    // Ein einzelner Schritt ist kein Ablauf mehr
+    if (s.steps.length < 2) { s.steps = []; s.cur = 0; }
+    render();
+    save();
+  }
+
+  function clearSeq() {
+    stopPlay();
+    const s = seqOf();
+    if (!s.steps.length) return;
+    remember();
+    s.steps = [];
+    s.cur = 0;
+    render();
+    save();
+  }
+
+  // Gestrichelte Wege seit dem vorigen Schritt, am alten Platz ein blasser Schatten der Figur
+  function trailsMarkup() {
+    const s = seqOf();
+    if (play || s.steps.length < 2 || s.cur === 0) return "";
+    const prev = s.steps[s.cur - 1], cur = s.steps[s.cur];
+    const way = (a, p, cls, r, key) => {
+      const b = [p.x, p.y];
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) < .4) return "";
+      // Während des Ziehens schon den neuen Weg zeigen, nicht erst nach dem Loslassen
+      const live = key && drag && drag.moved && drag.route && drag.route.find(q => q.key === key);
+      const via = [...(key && cur.c && cur.c[key] || []), ...(live ? live.pts : [])];
+      return `<circle class="ghost ${cls}" cx="${a[0]}" cy="${a[1]}" r="${r}"/><path class="trail" d="${routePath([a, ...via, b])}"/>`;
+    };
+    let out = "";
+    for (const t of activeTeams()) teamArr(t).forEach((p, k) => {
+      const key = t === "home" ? "h" : "a", a = prev[key][k];
+      if (a && (!isFree() || p.on)) out += way(a, p, t, 2.1, key + k);
+    });
+    // Der Ball am Fuß desselben Spielers läuft mit ihm, eigener Weg nur bei einem Pass
+    const o1 = prev.o, o2 = state.owner[ownerKey()];
+    if (!(o1 && o2 && o1.t === o2.t && o1.k === o2.k)) out += way(prev.b, state.ball, "ball", .95);
+    return out;
+  }
+
+  const PLAY_ICON = '<path d="M4 2.5v11l9-5.5z"/>', PAUSE_ICON = '<path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/>';
+  let seqUiKey = "";
+  function syncSeqUI() {
+    const s = seqOf(), n = s.steps.length, running = !!(play && play.run);
+    const shown = play ? Math.round(play.pos) : s.cur;
+    const scrub = $("#seq-scrub");
+    scrub.max = Math.max(1, n - 1);
+    if (n > 1 && !(play && play.scrub)) scrub.value = play ? play.pos : s.cur;
+    const key = [state.mode, n, shown, running, !!play].join();
+    if (key === seqUiKey) return;
+    seqUiKey = key;
+    $("#timeline").classList.toggle("empty", n < 2);
+    // Schritte als Marken über der Leiste, genau über der Stelle, an der der Regler für sie steht
+    $("#seq-steps").innerHTML = s.steps.map((_, k) => `<button type="button" class="tl-mark" data-step="${k}"
+      style="left: calc(8px + ${n > 1 ? k / (n - 1) : 0} * (100% - 16px))" aria-label="Schritt ${k + 1}"
+      title="Schritt ${k + 1}${k === 0 ? " (Ausgangslage)" : ""} bearbeiten"${k === shown ? ' aria-current="step"' : ""}>${k + 1}</button>`).join("");
+    const btn = $("#btn-play"), again = s.cur >= n - 1;
+    btn.querySelector("svg").innerHTML = running ? PAUSE_ICON : PLAY_ICON;
+    btn.setAttribute("aria-label", running ? "Anhalten" : again ? "Von vorn abspielen" : "Abspielen");
+    btn.title = `${btn.getAttribute("aria-label")} (Leertaste)`;
+    const add = $("#btn-step-add");
+    add.textContent = n ? "+ Schritt" : "Ablauf beginnen";
+    add.classList.toggle("primary", !n);
+    add.disabled = n >= SEQ_MAX;
+    add.title = n ? `Neuen Schritt nach Schritt ${shown + 1} einfügen (N)` : "Aktuelle Aufstellung als Ausgangslage nehmen und Schritt 2 anlegen (N)";
+    $("#seq-hint").textContent = !n
+      ? "Ablauf: Stell die Ausgangslage, klick auf „Ablauf beginnen“ und zieh dann die Spieler den Weg entlang, den sie laufen sollen. Beim Abspielen siehst du, wie sich die Räume verschieben."
+      : running ? `Läuft: Schritt ${Math.min(n, Math.floor(play.pos) + 1)} von ${n}. Ein Klick aufs Feld hält an.`
+      : s.cur === 0 ? `Schritt 1 von ${n}: die Ausgangslage. Was du jetzt verschiebst, ändert den Start.`
+      : `Schritt ${s.cur + 1} von ${n}: Zieh die Spieler den Weg entlang, den sie laufen sollen, auch im Bogen. Zurück auf den blassen Kreis gezogen, ist der Weg weg.`;
+    $("#seq-keys").innerHTML = n >= 2 ? "<kbd>Leertaste</kbd> abspielen · <kbd>←</kbd> <kbd>→</kbd> Schritt · <kbd>N</kbd> neuer Schritt"
+      : n ? "" : "<kbd>N</kbd> beginnt den Ablauf";
+  }
+
+  $("#seq-steps").addEventListener("click", e => {
+    const b = e.target.closest("[data-step]");
+    if (b) goStep(+b.dataset.step);
+  });
+  $("#btn-step-add").addEventListener("click", addStep);
+  $("#btn-play").addEventListener("click", togglePlay);
+  $("#btn-step-del").addEventListener("click", deleteStep);
+  $("#btn-seq-clear").addEventListener("click", clearSeq);
+  const scrubEl = $("#seq-scrub");
+  scrubEl.addEventListener("input", () => {
+    const s = seqOf();
+    if (s.steps.length < 2) return;
+    if (!play || !play.scrub) { stopPlay(); cancelTween(); passId++; play = { pos: s.cur, scrub: true }; }
+    play.pos = +scrubEl.value;
+    blendAt(play.pos, false);
+    render();
+  });
+  // Losgelassen: zum nächsten Schritt einrasten
+  scrubEl.addEventListener("change", () => {
+    if (play && play.scrub) goStep(Math.round(play.pos));
+  });
+  scrubEl.addEventListener("keydown", e => {
+    const s = seqOf(), to = { ArrowLeft: s.cur - 1, ArrowDown: s.cur - 1, ArrowRight: s.cur + 1, ArrowUp: s.cur + 1, Home: 0, End: s.steps.length - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    goStep(to);
+  });
+
+  // Tastenkürzel für den Ablauf. Nach einem Mausklick behält ein Knopf oder Schalter den Fokus nicht,
+  // sonst würde die Leertaste ihn erneut auslösen statt abzuspielen.
+  let pointerFocus = false;
+  document.addEventListener("pointerdown", () => { pointerFocus = true; }, true);
+  document.addEventListener("keydown", e => { if (e.key === "Tab") pointerFocus = false; }, true);
+  document.addEventListener("click", () => {
+    const el = document.activeElement;
+    if (pointerFocus && el && el.matches("button, input[type=radio], input[type=checkbox], input[type=range]")) el.blur();
+  });
+  document.addEventListener("keydown", e => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+    const el = e.target;
+    if (el.closest?.(".text-in, select, textarea")) return;
+    // Wer per Tab auf einem Bedienelement steht, bedient dieses
+    if (!pointerFocus && el !== document.body && el.matches?.("button, input, [tabindex]")) return;
+    const s = seqOf(), n = s.steps.length;
+    if (e.key === " " && n >= 2) { e.preventDefault(); togglePlay(); }
+    else if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && n >= 2) { e.preventDefault(); goStep(s.cur + (e.key === "ArrowRight" ? 1 : -1)); }
+    else if (e.key === "Home" && n >= 2) { e.preventDefault(); goStep(0); }
+    else if (e.key === "End" && n >= 2) { e.preventDefault(); goStep(n - 1); }
+    else if (e.key === "n" || e.key === "N") { e.preventDefault(); addStep(); }
+    else if (e.key === "Escape" && play) { stopPlay(); render(); save(); }
+  });
+
   // ---------- Bedienleiste ----------
   function buildFormationSelects() {
     const html = GROUPS.map(([label, keys]) =>
@@ -1780,6 +2250,9 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
       const el = document.querySelector(`input[name="${name}"][value="${state[name]}"]`);
       if (el) el.checked = true;
     }
+    // Voronoi aus: in den weiteren Einstellungen ist keine Auswahl markiert
+    if (state.voronoi === "off") for (const el of document.querySelectorAll('input[name="voronoi"]')) el.checked = false;
+    $("#voronoi-on").checked = state.voronoi !== "off";
     $("#voronoi-away").disabled = !state.showAway && !isFree();
     $("#delaunay-away").disabled = !state.showAway && !isFree();
     $("#gaps-away").disabled = !state.showAway && !isFree();
@@ -1793,6 +2266,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     const el = e.target;
     if (el.classList.contains("text-in")) return;
     if (el.name === "tool") { setTool(el.value); return; }
+    stopPlay();
     remember();
     if (el.name === "mode") {
       // Jede Ansicht behält ihren eigenen Ball
@@ -1808,7 +2282,11 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
       save();
       return;
     }
-    if (["voronoi", "delaunay", "gaps"].includes(el.name)) state[el.name] = el.value;
+    if (["voronoi", "delaunay", "gaps"].includes(el.name)) {
+      state[el.name] = el.value;
+      if (el.name === "voronoi") syncControls();
+    }
+    else if (el.id === "voronoi-on") { state.voronoi = el.checked ? "all" : "off"; syncControls(); }
     else if (el.id.startsWith("fv-")) state.fv[el.id.slice(3)] = el.checked;
     else if (el.id === "formation-home" || el.id === "formation-away") {
       const t = el.id === "formation-home" ? "home" : "away";
@@ -1833,12 +2311,69 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     save();
   });
   $("#btn-reset").addEventListener("click", () => {
+    stopPlay();
     remember();
     state.ball = { x: 52.5, y: 34 };
     state.owner.lineup = null;
     relayout(["home", "away"]);
   });
   $("#btn-grow").addEventListener("click", grow);
+
+  // ---------- Entwicklermodus ----------
+  // Nur ein Riegel gegen Neugierige: Die Seite hat keinen Server, wer den Quelltext liest, kommt auch so ran.
+  // Gespeichert ist nur der SHA-256 des Passworts.
+  const DEV_HASH = "cbb92dddc46e1e3b687dd517b75874f97bf5447ab6d81d20a2b37b08b42bb703", DEV_KEY = "voronoi-taktiktafel-dev";
+  let devOn = (() => { try { return localStorage.getItem(DEV_KEY) === "1"; } catch (err) { return false; } })();
+  function syncDev() {
+    $("#dev-section").hidden = !devOn;
+    $("#dev-gate").hidden = devOn;
+  }
+  function toggleDevForm(open) {
+    $("#dev-form").hidden = !open;
+    $("#btn-dev").setAttribute("aria-expanded", String(open));
+    if (open) $("#dev-pw").focus();
+  }
+  async function sha256(text) {
+    const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+  }
+  $("#btn-dev").addEventListener("click", () => toggleDevForm($("#dev-form").hidden));
+  $("#dev-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const input = $("#dev-pw"), box = input.closest(".save-field");
+    if (!window.crypto || !crypto.subtle) { toast("Der Entwicklermodus braucht eine https-Verbindung."); return; }
+    const ok = (await sha256(input.value)) === DEV_HASH;
+    input.value = "";
+    if (!ok) {
+      box.classList.remove("wrong");
+      void box.offsetWidth; // Animation neu starten
+      box.classList.add("wrong");
+      toast("Falsches Passwort.");
+      input.focus();
+      return;
+    }
+    box.classList.remove("wrong");
+    devOn = true;
+    try { localStorage.setItem(DEV_KEY, "1"); } catch (err) { /* gilt dann nur bis zum Neuladen */ }
+    toggleDevForm(false);
+    syncDev();
+    toast("Entwicklermodus an.");
+  });
+  $("#btn-dev-exit").addEventListener("click", () => {
+    devOn = false;
+    try { localStorage.removeItem(DEV_KEY); } catch (err) { /* egal */ }
+    // Was nur hier einstellbar ist, geht auf Standard zurück, sonst bliebe es ohne Schalter sichtbar
+    remember();
+    state.circles = false;
+    state.thin = false;
+    if (state.voronoi === "home" || state.voronoi === "away") state.voronoi = "all";
+    syncControls();
+    syncDev();
+    render();
+    save();
+    toast("Entwicklermodus beendet.");
+  });
+  syncDev();
 
   function setTool(value) {
     tool = value;
@@ -1849,6 +2384,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
 
   $("#btn-clear").addEventListener("click", () => {
     if (!state.arrows.length && !activeTeams().length) return;
+    stopPlay();
     remember();
     state.free = emptyFree();
     state.arrows = [];
@@ -1910,8 +2446,6 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
   $("#btn-arrow-kind").addEventListener("click", () => editArrow(a => { a.k = a.k === "pass" ? "run" : "pass"; }));
   $("#btn-straight").addEventListener("click", () => editArrow(a => { delete a.cx; delete a.cy; }));
   $("#btn-del-arrow").addEventListener("click", deleteArrow);
-  $("#btn-group-clear").addEventListener("click", clearGroup);
-  $("#btn-group-remove").addEventListener("click", removeGroupToBench);
   document.addEventListener("keydown", e => {
     if (e.key !== "Escape" || !group.size || e.target.closest?.(".text-in")) return;
     clearGroup();
@@ -1934,7 +2468,18 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     setTool(tool);
     buildTokens();
     render();
+    fitTimeline();
   }
+
+  // Das Feld wird im SVG mittig eingepasst und ist oft schmaler als die Spalte: Zeitleiste genauso breit
+  function fitTimeline() {
+    const vb = svg.viewBox.baseVal, w = svg.clientWidth, h = svg.clientHeight;
+    if (!vb || !vb.width || !w || !h) return;
+    const fieldW = vb.width * Math.min(w / vb.width, h / vb.height);
+    $("#timeline").style.width = fieldW < w - 1 ? `${Math.round(fieldW)}px` : "";
+  }
+  if (window.ResizeObserver) new ResizeObserver(fitTimeline).observe(svg);
+  else addEventListener("resize", fitTimeline);
 
   // ---------- Speichern ----------
   const snapshot = () => JSON.parse(JSON.stringify({
@@ -1942,10 +2487,18 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     voronoi: state.voronoi, delaunay: state.delaunay, gaps: state.gaps,
     circles: state.circles, thin: state.thin, shadows: state.shadows, ball: state.ball,
     mode: state.mode, fv: state.fv, arrows: state.arrows, owner: state.owner, otherBall: state.otherBall,
+    seq: state.seq,
     free: { home: state.free.home.map(({ pos, on, x, y, note }) => ({ pos, on, x, y, note })), away: state.free.away.map(({ pos, on, x, y, note }) => ({ pos, on, x, y, note })) },
   }));
 
   function save() {
+    // Was gerade auf dem Feld steht, gehört zum ausgewählten Schritt, außer während der Wiedergabe
+    const s = seqOf();
+    if (s.steps.length && !play) {
+      const old = s.steps[s.cur];
+      s.steps[s.cur] = capture();
+      if (old.c) s.steps[s.cur].c = old.c;
+    }
     try { localStorage.setItem(KEY, JSON.stringify(snapshot())); } catch (err) { /* Speicher nicht verfügbar */ }
   }
 
@@ -2006,6 +2559,27 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
         if (Number.isFinite(a.cx) && Number.isFinite(a.cy)) { r.cx = clamp(a.cx, -30, W + 30); r.cy = clamp(a.cy, -30, H + 30); }
         return r;
       }) : [];
+    const okStep = (q, free) => q && ["h", "a"].every(k => Array.isArray(q[k]) && q[k].length === 11
+      && q[k].every(e => e === null ? free : Array.isArray(e) && Number.isFinite(e[0]) && Number.isFinite(e[1])))
+      && Array.isArray(q.b) && Number.isFinite(q.b[0]) && Number.isFinite(q.b[1]);
+    const cleanPt = e => e && [clamp(e[0], 0, W), clamp(e[1], 0, H)];
+    const cleanCurves = c => {
+      if (!c || typeof c !== "object") return undefined;
+      const out = {};
+      for (const [k, v] of Object.entries(c)) {
+        if (!/^[ha](10|\d)$/.test(k) || !Array.isArray(v)) continue;
+        const pts = v.filter(q => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1])).slice(0, ROUTE_MAX).map(cleanPt);
+        if (pts.length) out[k] = pts;
+      }
+      return Object.keys(out).length ? out : undefined;
+    };
+    for (const key of ["lineup", "free"]) {
+      const s = o.seq && o.seq[key], steps = s && Array.isArray(s.steps) ? s.steps.slice(0, SEQ_MAX) : [];
+      state.seq[key] = steps.length >= 2 && steps.every(q => okStep(q, key === "free"))
+        ? { steps: steps.map(q => ({ h: q.h.map(cleanPt), a: q.a.map(cleanPt), b: cleanPt(q.b), o: okOwner(q.o), c: cleanCurves(q.c) })),
+            cur: Number.isInteger(s.cur) ? clamp(s.cur, 0, steps.length - 1) : 0 }
+        : { steps: [], cur: 0 };
+    }
     return true;
   }
 
@@ -2028,6 +2602,8 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
   }
 
   function applyState() {
+    play = null;
+    seqUiKey = "";
     cancelTween();
     passId++;
     sel = null;
@@ -2067,7 +2643,20 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
   // ---------- Situationen ----------
   // Benannte Stände, als Teilen-Code im Browser abgelegt
   const SCENES_KEY = "voronoi-taktiktafel-situationen-v1", MAX_SCENES = 40;
-  const sceneMsg = text => { $("#scene-msg").textContent = text; };
+  const sceneMsg = text => toast(text);
+  const LINK_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.6 11.4a3.3 3.3 0 0 0 4.7 0l2.4-2.4a3.3 3.3 0 0 0-4.7-4.7l-.9.9M11.4 8.6a3.3 3.3 0 0 0-4.7 0L4.3 11a3.3 3.3 0 0 0 4.7 4.7l.9-.9"/></svg>';
+  const TRASH_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10"/></svg>';
+
+  // Kurzmeldung unten in der Mitte, verschwindet von selbst
+  let toastTimer = 0;
+  function toast(text) {
+    const el = $("#toast");
+    clearTimeout(toastTimer);
+    if (!text) { el.classList.remove("show"); return; }
+    el.textContent = text;
+    el.classList.add("show");
+    toastTimer = setTimeout(() => el.classList.remove("show"), Math.max(2600, text.length * 55));
+  }
   let scenes = (() => {
     try {
       const v = JSON.parse(localStorage.getItem(SCENES_KEY));
@@ -2079,15 +2668,47 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     try { localStorage.setItem(SCENES_KEY, JSON.stringify(scenes)); return true; } catch (err) { return false; }
   }
 
-  function renderScenes() {
+  // Mini-Feld mit allen Spielern und dem Ball, gelesen aus dem gespeicherten Code
+  function sceneThumb(d) {
+    let dots = "";
+    if (d) {
+      const free = d.mode === "free";
+      for (const t of ["home", "away"]) {
+        if (t === "away" && !free && !d.showAway) continue;
+        const list = free ? d.free[t].filter(p => p.on) : d[t].players || [];
+        for (const p of list) dots += `<circle class="thumb-dot ${t}" cx="${p.x}" cy="${p.y}" r="2.4"/>`;
+      }
+      if (d.ball) dots += `<circle class="thumb-ball" cx="${d.ball.x}" cy="${d.ball.y}" r="1.4"/>`;
+    }
+    return `<svg class="scene-thumb" viewBox="-4 -4 113 76" aria-hidden="true"><rect class="thumb-turf" x="-4" y="-4" width="113" height="76"/>
+      <g class="thumb-chalk"><rect x="0" y="0" width="105" height="68"/><line x1="52.5" y1="0" x2="52.5" y2="68"/><circle cx="52.5" cy="34" r="9.15"/>
+      <rect x="0" y="13.84" width="16.5" height="40.32"/><rect x="88.5" y="13.84" width="16.5" height="40.32"/></g>${dots}</svg>`;
+  }
+
+  function renderScenes(fresh = -1) {
+    $("#scene-count").textContent = scenes.length || "";
+    $("#scene-empty").hidden = scenes.length > 0;
     $("#scene-list").replaceChildren(...scenes.map((s, k) => {
+      const d = decodeState(s.code), sq = d && d.seq && d.seq[d.mode === "free" ? "free" : "lineup"];
+      const n = sq && Array.isArray(sq.steps) ? sq.steps.length : 0;
       const li = document.createElement("li");
-      li.className = "scene";
-      li.innerHTML = `<button type="button" class="scene-load" data-k="${k}"><strong></strong><span></span></button>
-        <button type="button" class="scene-del" data-k="${k}">×</button>`;
+      li.className = "scene" + (k === fresh ? " fresh" : "");
+      li.innerHTML = `<button type="button" class="scene-load" data-k="${k}">${sceneThumb(d)}<span class="scene-text"><strong></strong><span></span></span></button>
+        ${n > 1 ? `<span class="scene-badge"><svg viewBox="0 0 10 10"><path d="M2 1v8l7-4z"/></svg>${n} Schritte</span>` : ""}
+        <div class="scene-actions">
+          <button type="button" class="scene-act" data-k="${k}" data-act="link">${LINK_ICON}</button>
+          <button type="button" class="scene-act danger" data-k="${k}" data-act="del">${TRASH_ICON}</button>
+        </div>`;
       li.querySelector("strong").textContent = s.name;
-      li.querySelector("span").textContent = s.meta || "";
-      li.querySelector(".scene-del").setAttribute("aria-label", `${s.name} löschen`);
+      li.querySelector(".scene-text span").textContent = s.meta || "";
+      const load = li.querySelector(".scene-load");
+      load.setAttribute("aria-label", `${s.name} laden${s.meta ? ", " + s.meta : ""}`);
+      if (s.at) load.title = `Gespeichert am ${new Date(s.at).toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" })}`;
+      for (const [act, label] of [["link", "Link kopieren"], ["del", "Löschen"]]) {
+        const b = li.querySelector(`[data-act="${act}"]`);
+        b.setAttribute("aria-label", `${s.name}: ${label}`);
+        b.title = label;
+      }
       return li;
     }));
   }
@@ -2100,12 +2721,14 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     if (k < 0 && scenes.length >= MAX_SCENES) { sceneMsg(`Mehr als ${MAX_SCENES} Situationen gehen nicht. Lösche zuerst eine.`); return; }
     const entry = {
       name, code: encodeState(),
-      meta: isFree() ? `Freie Situation, ${players("home").length} gegen ${players("away").length}`
+      meta: isFree() ? `Frei, ${players("home").length} gegen ${players("away").length}`
         : state.showAway ? `${state.home.formation} gegen ${state.away.formation}` : `${state.home.formation}, ohne Gegner`,
+      at: Date.now(),
     };
     if (k >= 0) scenes[k] = entry; else scenes.unshift(entry);
     input.value = "";
-    renderScenes();
+    input.blur();
+    renderScenes(k >= 0 ? k : 0);
     sceneMsg(!storeScenes() ? "Dieser Browser erlaubt kein Speichern. Die Situation gilt nur bis zum Neuladen."
       : k >= 0 ? `„${name}“ aktualisiert.` : `„${name}“ gespeichert. Sie bleibt in diesem Browser erhalten.`);
   });
@@ -2115,12 +2738,13 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     if (!btn) return;
     const s = scenes[+btn.dataset.k];
     if (!s) return;
-    if (btn.classList.contains("scene-del")) {
+    if (btn.dataset.act === "link") { share(s.code); return; }
+    if (btn.dataset.act === "del") {
       // Erst nachfragen: der erste Klick schärft, der zweite löscht
       if (btn.dataset.armed !== "1") {
         btn.dataset.armed = "1";
+        btn.classList.add("armed");
         btn.textContent = "Löschen?";
-        btn.style.width = "auto";
         setTimeout(() => { if (btn.isConnected) renderScenes(); }, 3000);
         return;
       }
@@ -2144,7 +2768,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     try { return window.top === window && /^(https?|file):$/.test(location.protocol); } catch (err) { return false; }
   })();
   const downloadsCap = window.claude?.use ? window.claude.use("downloads").catch(() => null) : Promise.resolve(null);
-  const shareMsg = text => { $("#share-msg").textContent = text; };
+  const shareMsg = text => toast(text);
 
   function encodeState() {
     const pts = arr => arr.flatMap(p => [Math.round(p.x * 10), Math.round(p.y * 10)]);
@@ -2165,6 +2789,15 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     o.v = ["passes", "gaps", "net", "cells", "shadows"].map(k => state.fv[k] ? 1 : 0);
     if (state.shadows) o.sh = 1;
     if (state.free.home.some(p => p.on) || state.free.away.some(p => p.on)) o.f = { h: onField("home"), a: onField("away") };
+    // Ablauf: [Schritt, Schritte], ein Schritt als [Heim, Gast, Ball, Ballbesitz, Bögen], -1 = auf der Bank,
+    // Laufwege als [Spieler (Gast ab 11), Anzahl Punkte, x, y, x, y, …, nächster Spieler, …]
+    const stepCode = q => [...["h", "a"].map(k => q[k].flatMap(e => e ? [Math.round(e[0] * 10), Math.round(e[1] * 10)] : [-1, -1])),
+      q.b.map(n => Math.round(n * 10)), own(q.o) || 0,
+      ...(q.c ? [Object.entries(q.c).flatMap(([k, v]) => [(k[0] === "h" ? 0 : 11) + +k.slice(1), v.length, ...v.flat().map(n => Math.round(n * 10))])] : [])];
+    for (const [key, c] of [["lineup", "l"], ["free", "f"]]) {
+      const s = state.seq[key];
+      if (s.steps.length) (o.q = o.q || {})[c] = [s.cur, s.steps.map(stepCode)];
+    }
     if (state.arrows.length) o.r = state.arrows.map(a => [a.k === "pass" ? 1 : 0,
       ...[a.x1, a.y1, a.x2, a.y2, ...(a.cx !== undefined ? [a.cx, a.cy] : [])].map(n => Math.round(n * 10))]);
     // UTF-8, damit Umlaute in Notizen den Code überstehen
@@ -2194,7 +2827,29 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
           free[t][e[0]] = { on: true, x: e[1] / 10, y: e[2] / 10, note: typeof e[3] === "string" ? e[3] : "", pos: typeof e[4] === "string" ? e[4] : "" };
         }
       }
+      const ownDec = q => Array.isArray(q) ? { t: q[0] === 1 ? "away" : "home", k: q[1], ox: q[2] / 10, oy: q[3] / 10 } : null;
+      const pairs = arr => Array.isArray(arr) && arr.length === 22
+        ? Array.from({ length: 11 }, (_, k) => arr[2 * k] < 0 ? null : [arr[2 * k] / 10, arr[2 * k + 1] / 10]) : null;
+      const curvesDec = arr => {
+        if (!Array.isArray(arr)) return undefined;
+        const c = {};
+        for (let i = 0; i + 1 < arr.length;) {
+          const n = arr[i + 1], pts = [];
+          for (let j = 0; j < n; j++) pts.push([arr[i + 2 + 2 * j] / 10, arr[i + 3 + 2 * j] / 10]);
+          c[(arr[i] < 11 ? "h" : "a") + (arr[i] % 11)] = pts;
+          i += 2 + 2 * (Number.isInteger(n) && n > 0 ? n : arr.length);
+        }
+        return c;
+      };
+      const stepDec = e => Array.isArray(e) && Array.isArray(e[2])
+        ? { h: pairs(e[0]), a: pairs(e[1]), b: [e[2][0] / 10, e[2][1] / 10], o: ownDec(e[3]), c: curvesDec(e[4]) } : null;
+      const seq = {};
+      for (const [key, c] of [["lineup", "l"], ["free", "f"]]) {
+        const v = o.q && o.q[c];
+        seq[key] = Array.isArray(v) && Array.isArray(v[1]) ? { cur: v[0], steps: v[1].map(stepDec) } : null;
+      }
       return {
+        seq,
         home: { formation: o.h, players: lineup(o.h, "home", o.hp) },
         away: { formation: o.a, players: lineup(o.a, "away", o.ap) },
         showAway: showAway !== 0, voronoi, delaunay, gaps, circles: circles === 1, thin: thin === 1, passes: passes !== 0,
@@ -2202,8 +2857,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
         shadows: o.sh === 1,
         ball: Array.isArray(o.b) ? { x: o.b[0] / 10, y: o.b[1] / 10 } : null,
         mode: o.m === 1 ? "free" : "lineup", free,
-        owner: Object.fromEntries([["lineup", o.bl], ["free", o.bf]].map(([key, q]) => [key,
-          Array.isArray(q) ? { t: q[0] === 1 ? "away" : "home", k: q[1], ox: q[2] / 10, oy: q[3] / 10 } : null])),
+        owner: Object.fromEntries([["lineup", o.bl], ["free", o.bf]].map(([key, q]) => [key, ownDec(q)])),
         arrows: Array.isArray(o.r) ? o.r.filter(Array.isArray).map(([k, x1, y1, x2, y2, cx, cy]) => ({
           k: k === 1 ? "pass" : "run", x1: x1 / 10, y1: y1 / 10, x2: x2 / 10, y2: y2 / 10,
           ...(Number.isFinite(cx) && Number.isFinite(cy) ? { cx: cx / 10, cy: cy / 10 } : {}),
@@ -2212,37 +2866,56 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     } catch (err) { return null; }
   }
 
-  async function share() {
-    const code = encodeState();
+  async function share(code = encodeState()) {
     const text = standalone ? location.href.split("#")[0] + "#s=" + code : code;
     const out = $("#share-out");
-    out.hidden = false;
+    out.hidden = true;
     out.value = text;
     try {
       await navigator.clipboard.writeText(text);
       shareMsg(standalone
         ? "Link kopiert. Wer ihn öffnet, sieht genau diese Situation."
-        : "Code kopiert. Schick ihn zusammen mit dem Link zur Tafel, dort unter „Geteilte Situation laden“ einfügen.");
+        : "Code kopiert. Wer die Tafel öffnet, fügt ihn unter „Link öffnen“ ein.");
     } catch (err) {
+      // Kopieren verweigert: Text zum Selbstkopieren zeigen
+      out.hidden = false;
       out.focus();
       out.select();
       shareMsg("Automatisches Kopieren ging nicht. Der Text ist markiert, kopiere ihn mit ⌘C bzw. Strg+C.");
     }
   }
 
+  function openShared(text) {
+    const before = snapshot();
+    if (!restore(decodeState(text))) { shareMsg("Das ist kein gültiger Link oder Code einer Taktiktafel."); return false; }
+    remember(before);
+    applyState();
+    shareMsg("Geteilte Situation geöffnet.");
+    return true;
+  }
+  function toggleImport(open) {
+    $("#share-form").hidden = !open;
+    $("#btn-import").setAttribute("aria-expanded", String(open));
+    if (open) $("#share-in").focus();
+  }
+  $("#btn-import").addEventListener("click", () => toggleImport($("#share-form").hidden));
   $("#share-form").addEventListener("submit", e => {
     e.preventDefault();
-    const input = $("#share-in"), before = snapshot();
-    if (!restore(decodeState(input.value))) {
-      shareMsg("Das ist kein gültiger Link oder Code einer Taktiktafel.");
-      return;
-    }
-    remember(before);
+    const input = $("#share-in");
+    if (!openShared(input.value)) return;
     input.value = "";
-    applyState();
-    shareMsg("Situation geladen.");
+    toggleImport(false);
   });
-  $("#btn-share").addEventListener("click", share);
+  // Einen kopierten Link einfach irgendwo auf der Seite einfügen
+  document.addEventListener("paste", e => {
+    if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
+    const text = e.clipboardData && e.clipboardData.getData("text");
+    if (!text || !text.includes(CODE_PREFIX)) return;
+    e.preventDefault();
+    openShared(text);
+  });
+  $("#paste-key").textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘V" : "Strg+V";
+  $("#btn-share").addEventListener("click", () => share());
 
   // Bild: Spielfeld mit aufgelösten Stilen als SVG rendern und auf ein Canvas zeichnen
   const STYLE_PROPS = ["fill", "fill-opacity", "stroke", "stroke-width", "stroke-opacity", "stroke-dasharray", "stroke-linecap",
