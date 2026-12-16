@@ -235,10 +235,6 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
 .pinfo-head { display: flex; align-items: center; gap: 8px; }
 .pinfo-head strong { font-family: var(--font-display); font-size: 20px; line-height: 1; }
 .pinfo-head span:last-child { color: var(--muted); font-size: 14px; }
-.kv { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 14px; }
-.kv dt { color: var(--muted); }
-.kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
-.kv dd small { display: block; color: var(--muted); font-size: 12px; }
 
 /* Begriffe */
 .terms { margin: 0; display: grid; gap: 12px; }
@@ -300,7 +296,9 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
 .token.away .disc, .bench-tok.away .disc { fill: var(--away); }
 .ring { fill: none; stroke: #fff; stroke-width: .3; opacity: 0; }
 .token:focus-visible .ring { opacity: 1; }
-.token.selected .ring { opacity: 1; stroke: var(--signal); stroke-width: .45; }
+.token.grouped .ring { opacity: 1; stroke: var(--signal); stroke-width: .45; stroke-dasharray: .9 .45; }
+.token.selected .ring { opacity: 1; stroke: var(--signal); stroke-width: .45; stroke-dasharray: none; }
+.marquee { fill: var(--signal); fill-opacity: .1; stroke: var(--signal); stroke-width: .2; stroke-dasharray: .7 .4; pointer-events: none; }
 .tok-label {
   font-family: var(--font-display); font-weight: 700; font-size: 14.5px;
   text-anchor: middle; dominant-baseline: central; pointer-events: none;
@@ -392,6 +390,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
           <g id="layer-tokens"></g>
           <g id="layer-notes"></g>
           <g id="layer-gap-labels"></g>
+          <g id="layer-marquee"></g>
         </g>
       </svg>
       <p class="board-error" id="board-error" hidden>Die Geometrie-Bibliothek konnte nicht gestartet werden. Lade die Seite neu.</p>
@@ -422,7 +421,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
 
       <section class="group free-only" aria-labelledby="h-free">
         <h2 class="eyebrow" id="h-free">Situation</h2>
-        <p class="muted">Spieler von der Bank unter dem Feld aufs Feld ziehen, zum Entfernen zurück auf die Bank. Den Ball an einen Spieler ziehen: Er klebt dann an ihm und läuft mit. Doppeltippen auf einen anderen Spieler spielt den Pass. Mit Umschalt gezogen geht die ganze Mannschaft mit.</p>
+        <p class="muted">Spieler von der Bank unter dem Feld aufs Feld ziehen, zum Entfernen zurück auf die Bank. Den Ball an einen Spieler ziehen: Er klebt dann an ihm und läuft mit. Doppeltippen auf einen anderen Spieler spielt den Pass. Mit Umschalt gezogen geht die ganze Mannschaft mit. Gruppen markierst du mit einem Rahmen auf freier Fläche, mit ⌘- bzw. Strg-Klick oder durch langes Drücken.</p>
         <fieldset>
           <legend>Werkzeug</legend>
           <div class="seg">
@@ -457,6 +456,15 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
             <button type="button" class="btn" id="btn-straight">Gerade</button>
             <button type="button" class="btn" id="btn-del-arrow">Löschen</button>
           </div>
+        </div>
+      </section>
+
+      <section class="group" id="group-edit" aria-labelledby="h-group" hidden>
+        <h2 class="eyebrow" id="h-group">Gruppe</h2>
+        <p class="sub" id="group-info"></p>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btn-group-clear">Markierung aufheben</button>
+          <button type="button" class="btn free-only" id="btn-group-remove">Vom Feld nehmen</button>
         </div>
       </section>
 
@@ -643,7 +651,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
   const L = {
     cells: $("#layer-cells"), shadows: $("#layer-shadows"), grow: $("#layer-grow"), thin: $("#layer-thin"), edges: $("#layer-edges"),
     circles: $("#layer-circles"), gaps: $("#layer-gaps"), gapLabels: $("#layer-gap-labels"),
-    focus: $("#layer-focus"), tokens: $("#layer-tokens"),
+    focus: $("#layer-focus"), tokens: $("#layer-tokens"), marquee: $("#layer-marquee"),
     bench: $("#layer-bench"), passes: $("#layer-passes"), arrows: $("#layer-arrows"), notes: $("#layer-notes"),
   };
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -675,6 +683,9 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     fv: { passes: true, gaps: true, net: true, shadows: false, cells: false },
   };
   let sel = null, selArrow = null, drag = null, drawing = null, bend = null, tool = "move", portrait = false, rafPending = false;
+  // Markierte Gruppe: die Spielerobjekte selbst, auch über beide Mannschaften hinweg
+  const group = new Set();
+  let marquee = null;
 
   // Bankplätze einer freien Situation: Rückennummern 1 bis 11, das Kürzel ist änderbar
   const freeLabel = k => String(k + 1);
@@ -816,16 +827,14 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     }
 
     const area = { home: 0, away: 0 }, half = { home: 0, away: 0 };
-    const cellArea = all.map((d, k) => {
+    all.forEach((d, k) => {
       const poly = allVor.cellPolygon(k);
-      if (!poly) return 0;
-      const a = Math.abs(polygonArea(poly));
-      area[d.t] += a;
+      if (!poly) return;
+      area[d.t] += Math.abs(polygonArea(poly));
       const part = clipX(poly, HALF, d.t === "home");
       if (part.length > 2) half[d.t] += Math.abs(polygonArea(part));
-      return a;
     });
-    return { teams, bounds, all, allDel, allVor, team, area, half, cellArea };
+    return { teams, bounds, all, allDel, allVor, team, area, half };
   }
 
   // Größte leere Umkreise im Block eines Teams (ohne Torwart), Mittelpunkt innerhalb des Blocks
@@ -1005,6 +1014,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
       const t = el.dataset.team, i = +el.dataset.i, p = players(t)[i];
       el.setAttribute("transform", `translate(${p.x} ${p.y})`);
       el.classList.toggle("selected", isSel(t, i));
+      el.classList.toggle("grouped", group.has(p));
       el.setAttribute("aria-label", `${TEAM_LABEL[t]} ${p.pos}`);
       const txt = el.querySelector("text");
       if (txt.textContent !== p.pos) txt.textContent = p.pos;
@@ -1096,6 +1106,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
 
   function render() {
     rafPending = false;
+    pruneGroup();
     syncBall();
     const g = geometry();
     const an = analyse(g);
@@ -1115,9 +1126,11 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     L.passes.innerHTML = growing ? "" : passesMarkup(an);
     L.arrows.innerHTML = arrowsMarkup();
     L.notes.innerHTML = notesMarkup();
+    L.marquee.innerHTML = marqueeMarkup();
     updateTokens();
     renderStats(g, gapList, an);
     syncSelEditor();
+    syncGroupEditor();
   }
 
   function schedule() {
@@ -1265,21 +1278,12 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
 
     const info = $("#player-info");
     if (!sel) {
-      info.innerHTML = `<p class="muted">Tippe auf einen Spieler, um seinen Raum, seine Anspielstationen und seine direkten Gegenspieler zu sehen. Doppeltippen spielt ihm den Ball zu. Mit Umschalt gezogen geht die ganze Mannschaft mit.</p>`;
+      info.innerHTML = `<p class="muted">Tippe auf einen Spieler, um seinen Raum, seine Anspielstationen und seine direkten Gegenspieler zu sehen. Doppeltippen spielt ihm den Ball zu. Mit Umschalt gezogen geht die ganze Mannschaft mit. Gruppen markierst du mit einem Rahmen auf freier Fläche, mit ⌘- bzw. Strg-Klick oder durch langes Drücken, und verschiebst sie gemeinsam.</p>`;
       return;
     }
-    const p = players(sel.t)[sel.i], nb = neighbours(g);
-    const others = g.teams.length === 2 ? players(sel.t === "home" ? "away" : "home") : [];
-    const nearest = others.length ? Math.min(...others.map(q => dist(p, q))) : null;
-    const list = arr => arr.length ? `<small>${arr.map(q => q.pos).join(", ")}</small>` : "";
+    const p = players(sel.t)[sel.i];
     info.innerHTML = `<div class="pinfo">
       <div class="pinfo-head"><span class="swatch ${sel.t}"></span><strong>${p.pos}</strong><span>${TEAM_LABEL[sel.t]} · ${state[sel.t].formation}</span></div>
-      <dl class="kv">
-        <dt>Eigener Raum</dt><dd>${fmt(g.cellArea[nb.k] || 0, 0)} m²</dd>
-        <dt>Nachbarn im Team</dt><dd>${nb.mates.length}${list(nb.mates)}</dd>
-        ${others.length ? `<dt>Direkte Gegenspieler</dt><dd>${nb.opps.length}${list(nb.opps)}</dd>
-        <dt>Nächster Gegner</dt><dd>${fmt(nearest)} m</dd>` : ""}
-      </dl>
       ${ownerPlayer() && ownerPlayer() !== p ? `<div class="btn-row"><button type="button" class="btn" data-pass-here>Ball zu ${esc(p.pos)} passen</button></div>` : ""}</div>`;
   }
 
@@ -1367,6 +1371,65 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
       if (k < 1) requestAnimationFrame(step); else finish();
     };
     requestAnimationFrame(step);
+  }
+
+  // ---------- Gruppe ----------
+  const teamOf = p => activeTeams().find(t => players(t).includes(p));
+  // Nur wer gerade auf dem Feld steht: Nach Umstellen, Rückgängig oder Moduswechsel fallen alte Spieler heraus
+  function pruneGroup() {
+    for (const p of group) if (!teamOf(p)) group.delete(p);
+  }
+  // Wie beim Markieren am Rechner: Der bisher ausgewählte Spieler kommt mit in die Gruppe
+  function toggleGroup(p, prev) {
+    if (!group.size && prev && prev !== p) group.add(prev);
+    if (group.has(p)) group.delete(p); else group.add(p);
+  }
+  const groupMembers = () => [...group].map(p => ({ p, x: p.x, y: p.y }));
+  // Alle um denselben Versatz, begrenzt durch den ersten, der an eine Linie stößt
+  function shiftGroup(members, mx, my) {
+    const xs = members.map(q => q.x), ys = members.map(q => q.y);
+    mx = clamp(mx, -Math.min(...xs), W - Math.max(...xs));
+    my = clamp(my, -Math.min(...ys), H - Math.max(...ys));
+    for (const q of members) { q.p.x = q.x + mx; q.p.y = q.y + my; }
+  }
+  const marqueeRect = m => ({ x: Math.min(m.x0, m.x1), y: Math.min(m.y0, m.y1), w: Math.abs(m.x1 - m.x0), h: Math.abs(m.y1 - m.y0) });
+  function marqueeMarkup() {
+    if (!marquee || !marquee.moved) return "";
+    const r = marqueeRect(marquee);
+    return `<rect class="marquee" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>`;
+  }
+  function updateMarquee() {
+    const r = marqueeRect(marquee);
+    group.clear();
+    for (const p of marquee.base) group.add(p);
+    for (const t of activeTeams()) for (const p of players(t)) {
+      if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) group.add(p);
+    }
+  }
+  function syncGroupEditor() {
+    const box = $("#group-edit");
+    box.hidden = !group.size;
+    if (!group.size) return;
+    $("#h-group").textContent = `Gruppe: ${group.size} Spieler`;
+    const parts = ["home", "away"].map(t => {
+      const names = [...group].filter(p => teamOf(p) === t).map(p => p.pos);
+      return names.length ? `${TEAM_LABEL[t]}: ${names.join(", ")}` : "";
+    }).filter(Boolean);
+    $("#group-info").textContent = `${parts.join(" · ")}. ` + (group.size > 1
+      ? "Einen davon ziehen verschiebt alle, ebenso die Pfeiltasten."
+      : "Weitere Spieler mit ⌘- bzw. Strg-Klick oder langem Drücken dazunehmen.");
+  }
+  function clearGroup() {
+    if (!group.size) return;
+    group.clear();
+    render();
+  }
+  function removeGroupToBench() {
+    if (!isFree() || !group.size) return;
+    remember();
+    for (const p of [...group]) removeToBench(p);
+    render();
+    save();
   }
 
   function toField(e) {
@@ -1486,7 +1549,15 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     }
     const tok = e.target.closest("[data-drag]");
     if (!tok) {
-      if (sel || selArrow !== null) { sel = null; selArrow = null; render(); }
+      // Mit Maus oder Stift auf freier Fläche einen Rahmen aufziehen, mit ⌘, Strg oder Umschalt dazu
+      if (e.pointerType !== "touch") {
+        e.preventDefault();
+        const pt = toField(e), add = e.metaKey || e.ctrlKey || e.shiftKey;
+        marquee = { id: e.pointerId, x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y, add, base: add ? [...group] : [], moved: false };
+        svg.setPointerCapture(e.pointerId);
+        return;
+      }
+      if (sel || selArrow !== null || group.size) { sel = null; selArrow = null; group.clear(); render(); }
       return;
     }
     selArrow = null;
@@ -1502,12 +1573,38 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
       render();
       return;
     }
-    const obj = targetOf(tok);
-    if (tok.dataset.drag === "player") sel = { t: tok.dataset.team, i: +tok.dataset.i };
-    drag = { id: e.pointerId, obj, dx: pt.x - obj.x, dy: pt.y - obj.y, before: snapshot(), moved: false, player: tok.dataset.drag === "player" };
+    const obj = targetOf(tok), isPlayer = tok.dataset.drag === "player";
+    const prev = sel ? players(sel.t)[sel.i] : null;
+    // ⌘- bzw. Strg-Klick nimmt einen Spieler in die Gruppe oder wieder heraus
+    if (isPlayer && (e.metaKey || e.ctrlKey)) {
+      toggleGroup(obj, prev);
+      sel = group.has(obj) ? { t: tok.dataset.team, i: +tok.dataset.i } : null;
+      render();
+      return;
+    }
+    if (isPlayer) sel = { t: tok.dataset.team, i: +tok.dataset.i };
+    drag = { id: e.pointerId, obj, dx: pt.x - obj.x, dy: pt.y - obj.y, sx: pt.x, sy: pt.y, before: snapshot(), moved: false, player: isPlayer,
+      // Finger zittern: erst ab einem knappen Meter gilt es als Ziehen
+      slop: e.pointerType === "mouse" ? 0 : .8 };
     if (obj === state.ball) { passId++; state.owner[ownerKey()] = null; }
-    // Mit Umschalt zieht die ganze Mannschaft mit
-    if (drag.player && e.shiftKey) drag.group = players(tok.dataset.team).map(q => ({ p: q, x: q.x, y: q.y }));
+    // Mit Umschalt zieht die ganze Mannschaft mit, an einem markierten Spieler die ganze Gruppe
+    if (isPlayer && e.shiftKey) drag.group = players(tok.dataset.team).map(q => ({ p: q, x: q.x, y: q.y }));
+    else if (isPlayer && group.has(obj) && group.size > 1) drag.group = groupMembers();
+    // Wer einen Spieler außerhalb der Gruppe greift, hebt die Markierung auf, außer er drückt lange
+    if (isPlayer && !group.has(obj)) drag.clearGroup = true;
+    // Langes Drücken mit Finger oder Stift nimmt den Spieler in die Gruppe oder heraus
+    if (isPlayer && e.pointerType !== "mouse") {
+      const d = drag;
+      d.press = setTimeout(() => {
+        if (drag !== d || d.moved) return;
+        d.consumed = true;
+        d.clearGroup = false;
+        toggleGroup(obj, prev);
+        if (!group.has(obj)) sel = null;
+        navigator.vibrate?.(15);
+        render();
+      }, 450);
+    }
     svg.setPointerCapture(e.pointerId);
     svg.classList.add("dragging");
     tok.focus({ preventScroll: true });
@@ -1529,14 +1626,26 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
       schedule();
       return;
     }
-    if (!drag || e.pointerId !== drag.id) return;
+    if (marquee && e.pointerId === marquee.id) {
+      const pt = toField(e);
+      marquee.x1 = clamp(pt.x, 0, W);
+      marquee.y1 = clamp(pt.y, 0, H);
+      if (!marquee.moved && Math.hypot(marquee.x1 - marquee.x0, marquee.y1 - marquee.y0) < 1) return;
+      marquee.moved = true;
+      updateMarquee();
+      schedule();
+      return;
+    }
+    if (!drag || e.pointerId !== drag.id || drag.consumed) return;
     const pt = toField(e);
+    if (!drag.moved && Math.hypot(pt.x - drag.sx, pt.y - drag.sy) < drag.slop) return;
+    if (!drag.moved) {
+      clearTimeout(drag.press);
+      if (drag.clearGroup) group.clear();
+    }
     if (drag.group) {
-      // Alle um denselben Versatz, begrenzt durch den ersten, der an eine Linie stößt
-      const me = drag.group.find(q => q.p === drag.obj), xs = drag.group.map(q => q.x), ys = drag.group.map(q => q.y);
-      const mx = clamp(pt.x - drag.dx - me.x, -Math.min(...xs), W - Math.max(...xs));
-      const my = clamp(pt.y - drag.dy - me.y, -Math.min(...ys), H - Math.max(...ys));
-      for (const q of drag.group) { q.p.x = q.x + mx; q.p.y = q.y + my; }
+      const me = drag.group.find(q => q.p === drag.obj);
+      shiftGroup(drag.group, pt.x - drag.dx - me.x, pt.y - drag.dy - me.y);
     } else {
       // In der freien Situation darf ein Spieler bis auf die Bank gezogen werden
       drag.obj.x = clamp(pt.x - drag.dx, 0, W);
@@ -1569,11 +1678,21 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
       render();
       return;
     }
+    if (marquee && e.pointerId === marquee.id) {
+      // Nur geklickt: Auswahl aufheben wie bisher
+      if (!marquee.moved && !marquee.add) { sel = null; selArrow = null; group.clear(); }
+      else if (marquee.moved) { sel = null; selArrow = null; }
+      marquee = null;
+      render();
+      return;
+    }
     if (!drag || e.pointerId !== drag.id) return;
+    clearTimeout(drag.press);
     if (isFree() && drag.player && !drag.group && drag.obj.y > H + 1) removeToBench(drag.obj);
     else drag.obj.y = Math.min(drag.obj.y, H);
     if (drag.obj === state.ball) attachBall();
-    if (drag.player && !drag.moved && !drag.fromBench) handleTap(drag.obj);
+    if (drag.player && !drag.moved && drag.clearGroup) group.clear();
+    if (drag.player && !drag.moved && !drag.fromBench && !drag.consumed) handleTap(drag.obj);
     if (drag.moved) remember(drag.before);
     drag = null;
     svg.classList.remove("dragging");
@@ -1581,6 +1700,8 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     save();
   };
   svg.addEventListener("pointerup", endDrag);
+  // ⌘/Strg-Klick am Mac und langes Drücken öffnen sonst das Kontextmenü
+  svg.addEventListener("contextmenu", e => { if (e.target.closest("[data-drag]")) e.preventDefault(); });
   svg.addEventListener("pointercancel", endDrag);
   svg.addEventListener("touchstart", e => {
     if (e.target.closest("[data-drag]") || (isFree() && tool !== "move")) e.preventDefault();
@@ -1607,10 +1728,11 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
   L.tokens.addEventListener("keydown", e => {
     const tok = e.target.closest("[data-drag]");
     if (!tok) return;
-    if (e.key === "Escape") { sel = null; tok.blur(); render(); return; }
+    if (e.key === "Escape") { sel = null; group.clear(); tok.blur(); render(); return; }
     if (e.key === "Enter" && tok.dataset.drag === "player") { e.preventDefault(); passTo(targetOf(tok)); return; }
     if ((e.key === "Delete" || e.key === "Backspace") && isFree() && tok.dataset.drag === "player") {
       e.preventDefault();
+      if (group.has(targetOf(tok)) && group.size > 1) { removeGroupToBench(); return; }
       remember();
       removeToBench(targetOf(tok));
       render();
@@ -1630,8 +1752,11 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     lastKeyMove = { id, t: now };
     const obj = targetOf(tok);
     if (obj === state.ball) { passId++; state.owner[ownerKey()] = null; }
-    obj.x = clamp(obj.x + dx * step, 0, W);
-    obj.y = clamp(obj.y + dy * step, 0, H);
+    if (group.has(obj) && group.size > 1) shiftGroup(groupMembers(), dx * step, dy * step);
+    else {
+      obj.x = clamp(obj.x + dx * step, 0, W);
+      obj.y = clamp(obj.y + dy * step, 0, H);
+    }
     if (obj === state.ball) attachBall();
     render();
     save();
@@ -1785,6 +1910,12 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
   $("#btn-arrow-kind").addEventListener("click", () => editArrow(a => { a.k = a.k === "pass" ? "run" : "pass"; }));
   $("#btn-straight").addEventListener("click", () => editArrow(a => { delete a.cx; delete a.cy; }));
   $("#btn-del-arrow").addEventListener("click", deleteArrow);
+  $("#btn-group-clear").addEventListener("click", clearGroup);
+  $("#btn-group-remove").addEventListener("click", removeGroupToBench);
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !group.size || e.target.closest?.(".text-in")) return;
+    clearGroup();
+  });
   document.addEventListener("keydown", e => {
     if (!isFree() || selArrow === null || (e.key !== "Delete" && e.key !== "Backspace")) return;
     if (e.target.closest?.(".text-in")) return;
@@ -1903,6 +2034,8 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     selArrow = null;
     drawing = null;
     bend = null;
+    marquee = null;
+    group.clear();
     editFor = null;
     syncControls();
     applyOrientation();
@@ -2187,7 +2320,12 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     if (restore(decodeState(location.hash))) {
       try { history.replaceState(null, "", location.pathname + location.search); } catch (err) { /* egal */ }
       save();
-    } else if (!restore(data && data.state)) restore(loadLocal());
+    } else {
+      if (!restore(data && data.state)) restore(loadLocal());
+      // Deckungsschatten starten immer ausgeschaltet, nur geteilte Links bringen sie mit
+      state.shadows = false;
+      state.fv.shadows = false;
+    }
     buildFormationSelects();
     renderScenes();
     $("#pitch").innerHTML = pitchMarkup();
