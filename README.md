@@ -1,14 +1,18 @@
 # Voronoi-Taktiktafel
 
-Eine Taktiktafel für Fußballtrainer, die nicht nur Spieler zeigt, sondern auch **Räume**: Wer kontrolliert welche Fläche, wo sind die Passwege, wo klafft eine Lücke im Block? Die Tafel rechnet das mit Voronoi-Zellen und Delaunay-Dreiecken live aus, während du Spieler verschiebst. Mit dem **Ablauf** lässt du Situationen Schritt für Schritt abspielen und siehst, wie sich die Räume verändern, zum Beispiel wenn der Innenverteidiger andribbelt und der gegnerische Stürmer anläuft.
+Hallo Maurice,
 
-Die Bedienung ist für den Laptop mit Maus oder Trackpad gedacht, Tablet und Handy funktionieren aber auch.
+das hier ist deine Taktiktafel. Sie zeigt nicht nur, wo deine Spieler stehen, sondern auch die **Räume** dazwischen: Wer kontrolliert welche Fläche, wo sind die Passwege, wo klafft eine Lücke im Block? Das rechnet die Tafel mit Voronoi-Zellen und Delaunay-Dreiecken live aus, während du Spieler verschiebst. Mit dem **Ablauf** kannst du Situationen Schritt für Schritt abspielen und sehen, wie sich die Räume verändern, zum Beispiel wenn dein Innenverteidiger andribbelt und der gegnerische Stürmer ihn anläuft.
+
+Gebaut ist alles so, dass du es am Laptop mit Maus oder Trackpad bequem bedienen kannst. Auf Tablet und Handy läuft es aber auch.
+
+Unten findest du alles, was die Tafel kann. Du musst nicht alles auf einmal lesen: Für den Anfang reichen „Starten“, „Spieler bewegen“ und „Ablauf“.
 
 ## Starten
 
-Die ganze Tafel ist eine einzige Datei: [`index.html`](index.html). Herunterladen, im Browser öffnen, fertig. Es braucht keine Installation und kein Konto.
+Die ganze Tafel ist eine einzige Datei: [`taktiktafel.html`](taktiktafel.html). Lade sie herunter und öffne sie per Doppelklick im Browser, das war's. Du brauchst keine Installation und kein Konto.
 
-Alles, was du einstellst, speichert der Browser automatisch. Beim nächsten Öffnen ist die Tafel so, wie du sie verlassen hast.
+Alles, was du einstellst, speichert dein Browser automatisch. Wenn du die Tafel das nächste Mal öffnest, ist sie so, wie du sie verlassen hast.
 
 ## Zwei Modi
 
@@ -148,7 +152,7 @@ Ganz unten im Panel, im Modus „Ganze Mannschaften“, lässt sich mit Passwort
 - „Kreise wachsen lassen“: Animation, wie sich die Zellen aus wachsenden Kreisen bilden
 - Erklärungen zu Umkreis, Freiraum und spitzem Dreieck
 
-Der Modus bleibt bis „Beenden“ aktiv.
+Das Passwort bekommst du von mir. Der Modus bleibt aktiv, bis du auf „Beenden“ klickst.
 
 ## Begriffe
 
@@ -159,6 +163,8 @@ Der Modus bleibt bis „Beenden“ aktiv.
 
 ## Technik
 
+Falls dich interessiert, was unter der Haube steckt:
+
 - Eine einzelne HTML-Datei mit eingebautem [d3-delaunay](https://github.com/d3/d3-delaunay) für die Geometrie. Es gibt keinen Build-Schritt und keinen Server.
 - Schriften kommen von Google Fonts. Offline greift die Systemschrift, alles andere funktioniert auch ohne Internet.
 - Auf schmalen Bildschirmen, etwa am Handy, dreht sich das Feld ins Hochformat.
@@ -166,3 +172,9 @@ Der Modus bleibt bis „Beenden“ aktiv.
 ## Grundlage
 
 „Das Training mit geometrischen Formen – vornehmlich in Spielformen!“ von Stephan Kerber, Hamburger Fußball-Verband.
+
+---
+
+Viel Spaß damit, Maurice! Wenn dir etwas fehlt, etwas hakt oder du eine Idee hast, sag einfach Bescheid.
+
+Hannes
