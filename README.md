@@ -1,8 +1,8 @@
 # Voronoi-Taktiktafel
 
-Hallo Maurice,
+Moin Maurice,
 
-das hier ist deine Taktiktafel. Sie zeigt nicht nur, wo deine Spieler stehen, sondern auch die **Räume** dazwischen: Wer kontrolliert welche Fläche, wo sind die Passwege, wo klafft eine Lücke im Block? Das rechnet die Tafel mit Voronoi-Zellen und Delaunay-Dreiecken live aus, während du Spieler verschiebst. Mit dem **Ablauf** kannst du Situationen Schritt für Schritt abspielen und sehen, wie sich die Räume verändern, zum Beispiel wenn dein Innenverteidiger andribbelt und der gegnerische Stürmer ihn anläuft.
+hier ist deine Taktiktafel. Die Tafel rechnet die Voronoi-Zellen und Delaunay-Dreiecke live aus, während du Spieler verschiebst. Mit dem **Ablauf** kannst du Situationen Schritt für Schritt abspielen und sehen, wie sich die Räume verändern, zum Beispiel wenn dein Innenverteidiger andribbelt und der gegnerische Stürmer ihn anläuft.
 
 Gebaut ist alles so, dass du es am Laptop mit Maus oder Trackpad bequem bedienen kannst. Auf Tablet und Handy läuft es aber auch.
 
