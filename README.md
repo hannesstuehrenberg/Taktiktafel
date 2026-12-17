@@ -10,7 +10,9 @@ Unten findest du alles, was die Tafel kann. Du musst nicht alles auf einmal lese
 
 ## Starten
 
-Die ganze Tafel ist eine einzige Datei: [`taktiktafel.html`](taktiktafel.html). Lade sie herunter und öffne sie per Doppelklick im Browser, das war's. Du brauchst keine Installation und kein Konto.
+**Online:** [hannesstuehrenberg.github.io/Taktiktafel](https://hannesstuehrenberg.github.io/Taktiktafel/). Einfach öffnen und loslegen, am besten als Lesezeichen speichern. Du hast dort immer die neueste Version, und geteilte Links lassen sich direkt anklicken.
+
+**Offline:** Die ganze Tafel ist eine einzige Datei: [`taktiktafel.html`](taktiktafel.html). Lade sie herunter und öffne sie per Doppelklick im Browser. Du brauchst keine Installation und kein Konto. Online und offline speichern getrennt: Was du in der einen Variante sicherst, siehst du in der anderen nicht.
 
 Alles, was du einstellst, speichert dein Browser automatisch. Wenn du die Tafel das nächste Mal öffnest, ist sie so, wie du sie verlassen hast.
 
