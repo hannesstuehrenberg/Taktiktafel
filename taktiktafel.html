@@ -820,12 +820,12 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     home: { formation: "4-3-3", players: layout("4-3-3", "home") },
     away: { formation: "4-4-2", players: layout("4-4-2", "away") },
     showAway: true,
-    voronoi: "all", delaunay: "team", gaps: "away", circles: false, thin: false, shadows: false,
+    voronoi: "all", delaunay: "team", gaps: "off", circles: false, thin: false, shadows: false,
     ball: { x: 52.5, y: 34 },
     mode: "lineup", free: null, arrows: [],
     owner: { lineup: null, free: null },
     otherBall: null, // Ball der gerade nicht gezeigten Ansicht
-    fv: { passes: true, gaps: true, net: true, shadows: false, cells: false },
+    fv: { passes: true, gaps: false, net: true, shadows: false, cells: false },
     // Ablauf je Ansicht: Schritte mit allen Positionen, cur ist der Schritt, der gerade bearbeitet wird
     seq: { lineup: { steps: [], cur: 0 }, free: { steps: [], cur: 0 } },
   };
@@ -2524,7 +2524,7 @@ legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
     state.showAway = o.showAway !== false;
     state.voronoi = pick(o.voronoi, ["off", "all", "home", "away"], "all");
     state.delaunay = pick(o.delaunay, ["off", "all", "home", "away", "team"], "team");
-    state.gaps = pick(o.gaps, ["off", "home", "away"], "away");
+    state.gaps = pick(o.gaps, ["off", "home", "away"], "off");
     state.circles = o.circles === true;
     state.thin = o.thin === true;
     state.shadows = o.shadows === true;
